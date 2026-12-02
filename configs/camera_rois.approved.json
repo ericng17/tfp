@@ -1,0 +1,3888 @@
+{
+  "schema_version": 1,
+  "created_on": "2026-11-15",
+  "review_status": "approved",
+  "count_rule": "bounding_box_positive_area_overlap_with_polygon_union",
+  "coordinate_system": "normalized_xy: x/image_width, y/image_height; original image orientation",
+  "camera_node_aggregation": "union_of_regions; each detection counted at most once",
+  "direction_policy": "regions describe image geometry only; no legal travel direction inferred",
+  "reference_limitation": "One reference snapshot per camera: 27 night snapshots and one daytime snapshot for Hoang Van Thu–Ut Tich. Day/night and viewpoint stability validation pending.",
+  "cameras": [
+    {
+      "index": 1,
+      "camera_id": "56df807bc062921100c143da",
+      "name": "Truong_Chinh_Au_Co",
+      "reference_image": "data/raw/snapshots/56df807bc062921100c143da/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "e00cec19fadc2dd4ef7c1d8200c9187faee1d69bca1641984b526dfda602da69",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "junction",
+          "points_normalized": [
+            [
+              0,
+              0.479365
+            ],
+            [
+              0,
+              0.178836
+            ],
+            [
+              0.429365,
+              0.15485
+            ],
+            [
+              0.542857,
+              0.119577
+            ],
+            [
+              0.6875,
+              0.118056
+            ],
+            [
+              0.830952,
+              0.146384
+            ],
+            [
+              1,
+              0.17037
+            ],
+            [
+              0.990234,
+              0.520833
+            ],
+            [
+              0.990234,
+              0.986111
+            ],
+            [
+              0.007812,
+              0.986111
+            ]
+          ],
+          "points_px": [
+            [
+              0,
+              138.06
+            ],
+            [
+              0,
+              51.5
+            ],
+            [
+              219.83,
+              44.6
+            ],
+            [
+              277.94,
+              34.44
+            ],
+            [
+              352,
+              34
+            ],
+            [
+              425.45,
+              42.16
+            ],
+            [
+              512,
+              49.07
+            ],
+            [
+              507,
+              150
+            ],
+            [
+              507,
+              284
+            ],
+            [
+              4,
+              284
+            ]
+          ],
+          "direction_note": "Vùng hình học dự thảo; chưa xác nhận hướng lưu thông từ một ảnh đêm."
+        }
+      ],
+      "note": "Giao lộ rộng; ROI gộp xe trong nút giao và phần tiếp cận đủ rõ, không đại diện một hướng lưu thông duy nhất. Cần ảnh ban ngày kiểm tra ranh vỉa hè hai bên."
+    },
+    {
+      "index": 2,
+      "camera_id": "586e1d4ef9fab7001111b0a2",
+      "name": "Cong_Hoa_Duong_C18",
+      "reference_image": "data/raw/snapshots/586e1d4ef9fab7001111b0a2/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "3b11f036ca33ccaf40c96265d44402220d880f45880176827acebb431165774f",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "carriageway_left",
+          "points_normalized": [
+            [
+              0.10873,
+              0.205644
+            ],
+            [
+              0.244444,
+              0.208466
+            ],
+            [
+              0.6875,
+              0.986111
+            ],
+            [
+              0.076172,
+              0.986111
+            ]
+          ],
+          "points_px": [
+            [
+              55.67,
+              59.23
+            ],
+            [
+              125.16,
+              60.04
+            ],
+            [
+              352,
+              284
+            ],
+            [
+              39,
+              284
+            ]
+          ],
+          "direction_note": "Vùng hình học dự thảo; chưa xác nhận hướng lưu thông từ một ảnh đêm."
+        },
+        {
+          "region_id": "R2",
+          "name": "carriageway_right",
+          "points_normalized": [
+            [
+              0.288095,
+              0.236684
+            ],
+            [
+              0.525397,
+              0.225397
+            ],
+            [
+              1,
+              0.541446
+            ],
+            [
+              0.990234,
+              0.986111
+            ],
+            [
+              0.744141,
+              0.986111
+            ],
+            [
+              0.421875,
+              0.482639
+            ]
+          ],
+          "points_px": [
+            [
+              147.5,
+              68.16
+            ],
+            [
+              269,
+              64.91
+            ],
+            [
+              512,
+              155.94
+            ],
+            [
+              507,
+              284
+            ],
+            [
+              381,
+              284
+            ],
+            [
+              216,
+              139
+            ]
+          ],
+          "direction_note": "Vùng hình học dự thảo; chưa xác nhận hướng lưu thông từ một ảnh đêm."
+        }
+      ],
+      "note": "Tách hai phần đường qua dải phân cách; loại vùng xa và vỉa hè. Cạnh trên chỉ là ngưỡng quan sát dự thảo, cần xem thêm ảnh ngày/đêm."
+    },
+    {
+      "index": 3,
+      "camera_id": "586e1f18f9fab7001111b0a5",
+      "name": "Cong_Hoa_Truong_Chinh",
+      "reference_image": "data/raw/snapshots/586e1f18f9fab7001111b0a5/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "359b5454b8bd1a381b6f7ab3d36cd5cc36ffb04e92da9d6ee4b023cd07fdb5f2",
+      "review_status": "approved",
+      "confidence": "low",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "carriageway_left",
+          "points_normalized": [
+            [
+              0.005859,
+              0.263889
+            ],
+            [
+              0.176984,
+              0.211287
+            ],
+            [
+              0.688095,
+              0.985891
+            ],
+            [
+              0.007812,
+              0.986111
+            ]
+          ],
+          "points_px": [
+            [
+              3,
+              76
+            ],
+            [
+              90.62,
+              60.85
+            ],
+            [
+              352.3,
+              283.94
+            ],
+            [
+              4,
+              284
+            ]
+          ],
+          "direction_note": "Vùng hình học dự thảo; chưa xác nhận hướng lưu thông từ một ảnh đêm."
+        },
+        {
+          "region_id": "R2",
+          "name": "carriageway_right",
+          "points_normalized": [
+            [
+              0.170635,
+              0.202822
+            ],
+            [
+              0.229365,
+              0.171781
+            ],
+            [
+              0.640476,
+              0.207055
+            ],
+            [
+              0.997619,
+              0.219753
+            ],
+            [
+              0.990234,
+              0.986111
+            ],
+            [
+              0.720703,
+              0.986111
+            ],
+            [
+              0.460938,
+              0.600694
+            ]
+          ],
+          "points_px": [
+            [
+              87.37,
+              58.41
+            ],
+            [
+              117.43,
+              49.47
+            ],
+            [
+              327.92,
+              59.63
+            ],
+            [
+              510.78,
+              63.29
+            ],
+            [
+              507,
+              284
+            ],
+            [
+              369,
+              284
+            ],
+            [
+              236,
+              173
+            ]
+          ],
+          "direction_note": "Vùng hình học dự thảo; chưa xác nhận hướng lưu thông từ một ảnh đêm."
+        }
+      ],
+      "note": "Ảnh đêm tối và lóa đèn, ranh phải khó thấy. Hai ROI nằm hai phía dải phân cách; cần xác nhận lại bằng ảnh sáng trước khi duyệt."
+    },
+    {
+      "index": 4,
+      "camera_id": "586e25e1f9fab7001111b0ae",
+      "name": "Truong_Chinh_Tan_Ky_Tan_Quy",
+      "reference_image": "data/raw/snapshots/586e25e1f9fab7001111b0ae/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "3638834c95363b9d936ba215728fbf1c575a441271f17db03aca51d8ecdaef02",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "junction",
+          "points_normalized": [
+            [
+              0.005859,
+              0.399306
+            ],
+            [
+              0,
+              0.225397
+            ],
+            [
+              0.265079,
+              0.314286
+            ],
+            [
+              0.394444,
+              0.345326
+            ],
+            [
+              0.431746,
+              0.187302
+            ],
+            [
+              0.509524,
+              0.178836
+            ],
+            [
+              0.646484,
+              0.204861
+            ],
+            [
+              0.789062,
+              0.215278
+            ],
+            [
+              0.769531,
+              0.524306
+            ],
+            [
+              0.861328,
+              0.659722
+            ],
+            [
+              0.990234,
+              0.767361
+            ],
+            [
+              0.990234,
+              0.986111
+            ],
+            [
+              0.005859,
+              0.986111
+            ]
+          ],
+          "points_px": [
+            [
+              3,
+              115
+            ],
+            [
+              0,
+              64.91
+            ],
+            [
+              135.72,
+              90.51
+            ],
+            [
+              201.96,
+              99.45
+            ],
+            [
+              221.05,
+              53.94
+            ],
+            [
+              260.88,
+              51.5
+            ],
+            [
+              331,
+              59
+            ],
+            [
+              404,
+              62
+            ],
+            [
+              394,
+              151
+            ],
+            [
+              441,
+              190
+            ],
+            [
+              507,
+              221
+            ],
+            [
+              507,
+              284
+            ],
+            [
+              3,
+              284
+            ]
+          ],
+          "direction_note": "Vùng hình học dự thảo; chưa xác nhận hướng lưu thông từ một ảnh đêm."
+        }
+      ],
+      "note": "ROI nút giao gồm xe đi ngang/chuyển hướng. Loại mặt tiền cửa hàng và nhánh xa; cây/dây điện che một phần phía phải. Chưa gán hướng graph."
+    },
+    {
+      "index": 5,
+      "camera_id": "5874769eb807da0011e33cec",
+      "name": "Cong_Hoa_Ut_Tich2",
+      "reference_image": "data/raw/snapshots/5874769eb807da0011e33cec/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "f5c7b9be05bb92a64ff041795ce8cac9875f024f5afb37941fa46ccaccd466dd",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "visible_road",
+          "points_normalized": [
+            [
+              0.539683,
+              0.226808
+            ],
+            [
+              0.75,
+              0.225694
+            ],
+            [
+              0.783203,
+              0.986111
+            ],
+            [
+              0.021484,
+              0.986111
+            ],
+            [
+              0.267578,
+              0.638889
+            ],
+            [
+              0.431746,
+              0.363668
+            ]
+          ],
+          "points_px": [
+            [
+              276.32,
+              65.32
+            ],
+            [
+              384,
+              65
+            ],
+            [
+              401,
+              284
+            ],
+            [
+              11,
+              284
+            ],
+            [
+              137,
+              184
+            ],
+            [
+              221.05,
+              104.74
+            ]
+          ],
+          "direction_note": "Vùng hình học dự thảo; chưa xác nhận hướng lưu thông từ một ảnh đêm."
+        }
+      ],
+      "note": "Đường hẹp nhìn chéo, một ROI bao phần đường đủ rõ và cả hai phía vạch giữa; không suy ra một chiều từ ảnh. Xe cắt biên dưới tính theo điểm đáy giữa box."
+    },
+    {
+      "index": 6,
+      "camera_id": "587476e3b807da0011e33cee",
+      "name": "Cong_Hoa_Ut_Tich1",
+      "reference_image": "data/raw/snapshots/587476e3b807da0011e33cee/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "7509b5ad462a88bb78b73c5fbf8d6adda7d92a5e3700036459e584cf0a11d467",
+      "review_status": "approved",
+      "confidence": "low",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "road_left_of_island",
+          "points_normalized": [
+            [
+              0,
+              0.768607
+            ],
+            [
+              0,
+              0.528748
+            ],
+            [
+              0.371429,
+              0.507584
+            ],
+            [
+              0.565873,
+              0.455379
+            ],
+            [
+              0.880159,
+              0.461023
+            ],
+            [
+              0.48254,
+              0.861728
+            ],
+            [
+              0.398413,
+              0.930864
+            ],
+            [
+              0.303968,
+              1
+            ],
+            [
+              0.183594,
+              0.986111
+            ],
+            [
+              0.005859,
+              0.986111
+            ]
+          ],
+          "points_px": [
+            [
+              0,
+              221.36
+            ],
+            [
+              0,
+              152.28
+            ],
+            [
+              190.17,
+              146.18
+            ],
+            [
+              289.73,
+              131.15
+            ],
+            [
+              450.64,
+              132.77
+            ],
+            [
+              247.06,
+              248.18
+            ],
+            [
+              203.99,
+              268.09
+            ],
+            [
+              155.63,
+              288
+            ],
+            [
+              94,
+              284
+            ],
+            [
+              3,
+              284
+            ]
+          ],
+          "direction_note": "Vùng hình học dự thảo; chưa xác nhận hướng lưu thông từ một ảnh đêm."
+        },
+        {
+          "region_id": "R2",
+          "name": "road_right_of_island",
+          "points_normalized": [
+            [
+              0.773016,
+              0.580952
+            ],
+            [
+              0.88254,
+              0.469489
+            ],
+            [
+              1,
+              0.494885
+            ],
+            [
+              1,
+              0.775661
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.367188,
+              0.986111
+            ],
+            [
+              0.607422,
+              0.770833
+            ],
+            [
+              0.708984,
+              0.642361
+            ]
+          ],
+          "points_px": [
+            [
+              395.78,
+              167.31
+            ],
+            [
+              451.86,
+              135.21
+            ],
+            [
+              512,
+              142.53
+            ],
+            [
+              512,
+              223.39
+            ],
+            [
+              512,
+              288
+            ],
+            [
+              188,
+              284
+            ],
+            [
+              311,
+              222
+            ],
+            [
+              363,
+              185
+            ]
+          ],
+          "direction_note": "Vùng hình học dự thảo; chưa xác nhận hướng lưu thông từ một ảnh đêm."
+        }
+      ],
+      "note": "Tách hai vùng đường hai bên đảo cây. Dây điện, biển báo/cột và tán cây che một phần ảnh; ranh phức tạp, cần ảnh ban ngày và người dùng xác nhận."
+    },
+    {
+      "index": 7,
+      "camera_id": "58747923b807da0011e33cf5",
+      "name": "Nut_Giao_Bay_Hien2",
+      "reference_image": "data/raw/snapshots/58747923b807da0011e33cf5/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "35334c2f0e8be40da3edc79eaee2a7f1a88b61551f36051f0970a10e0fe9a1e2",
+      "review_status": "approved",
+      "confidence": "low",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "near_approach",
+          "points_normalized": [
+            [
+              0.005556,
+              0.269136
+            ],
+            [
+              0.103175,
+              0.271958
+            ],
+            [
+              0.201587,
+              0.255026
+            ],
+            [
+              0.466667,
+              0.218342
+            ],
+            [
+              0.496825,
+              0.50194
+            ],
+            [
+              0.50873,
+              0.572487
+            ],
+            [
+              0.519531,
+              0.986111
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              2.84,
+              77.51
+            ],
+            [
+              52.83,
+              78.32
+            ],
+            [
+              103.21,
+              73.45
+            ],
+            [
+              238.93,
+              62.88
+            ],
+            [
+              254.37,
+              144.56
+            ],
+            [
+              260.47,
+              164.88
+            ],
+            [
+              266,
+              284
+            ],
+            [
+              0,
+              288
+            ]
+          ],
+          "direction_note": "Vùng hình học dự thảo; chưa xác nhận hướng lưu thông từ một ảnh đêm."
+        },
+        {
+          "region_id": "R2",
+          "name": "road_right_of_barrier",
+          "points_normalized": [
+            [
+              0.476984,
+              0.202822
+            ],
+            [
+              0.711111,
+              0.177425
+            ],
+            [
+              0.992857,
+              0.18448
+            ],
+            [
+              0.990234,
+              0.986111
+            ],
+            [
+              0.544922,
+              0.986111
+            ]
+          ],
+          "points_px": [
+            [
+              244.22,
+              58.41
+            ],
+            [
+              364.09,
+              51.1
+            ],
+            [
+              508.34,
+              53.13
+            ],
+            [
+              507,
+              284
+            ],
+            [
+              279,
+              284
+            ]
+          ],
+          "direction_note": "Vùng hình học dự thảo; chưa xác nhận hướng lưu thông từ một ảnh đêm."
+        }
+      ],
+      "note": "Tách tiếp cận gần và vùng đường phải rào; bỏ đảo giao thông và nhánh xa chói sáng. Kết nối hình học không khẳng định hướng đi thực tế."
+    },
+    {
+      "index": 8,
+      "camera_id": "587c8183b807da0011e33d3f",
+      "name": "Hoang_Van_Thu_Tran_Quoc_Hoan",
+      "reference_image": "data/raw/snapshots/587c8183b807da0011e33d3f/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "700647227458a89879ef98aef4fbbf2dc2a09770c7ba144db51b1093065c8ef9",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "junction_excluding_island",
+          "points_normalized": [
+            [
+              0,
+              0.328395
+            ],
+            [
+              0.145238,
+              0.322751
+            ],
+            [
+              0.339683,
+              0.301587
+            ],
+            [
+              0.529365,
+              0.287478
+            ],
+            [
+              0.730159,
+              0.293122
+            ],
+            [
+              1,
+              0.324162
+            ],
+            [
+              1,
+              0.532981
+            ],
+            [
+              1,
+              0.748854
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.007812,
+              0.986111
+            ],
+            [
+              0,
+              0.826455
+            ],
+            [
+              0,
+              0.741799
+            ],
+            [
+              0,
+              0.568254
+            ]
+          ],
+          "points_px": [
+            [
+              0,
+              94.58
+            ],
+            [
+              74.36,
+              92.95
+            ],
+            [
+              173.92,
+              86.86
+            ],
+            [
+              271.03,
+              82.79
+            ],
+            [
+              373.84,
+              84.42
+            ],
+            [
+              512,
+              93.36
+            ],
+            [
+              512,
+              153.5
+            ],
+            [
+              512,
+              215.67
+            ],
+            [
+              512,
+              288
+            ],
+            [
+              4,
+              284
+            ],
+            [
+              0,
+              238.02
+            ],
+            [
+              0,
+              213.64
+            ],
+            [
+              0,
+              163.66
+            ]
+          ],
+          "direction_note": "Vùng hình học dự thảo; chưa xác nhận hướng lưu thông từ một ảnh đêm."
+        }
+      ],
+      "note": "Một đa giác lõm loại đảo cây tam giác; gộp phần giao lộ gần, không gán hướng. Tán cây che mép trái/phải nên ROI giữ vào trong phần đường nhìn thấy."
+    },
+    {
+      "index": 9,
+      "camera_id": "587c8661b807da0011e33d43",
+      "name": "Le_Van_Si_Hoang_Van_Thu",
+      "reference_image": "data/raw/snapshots/587c8661b807da0011e33d43/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "94eba155ef94cd53397f87e759c50283b4c4559b3c73519982ff5c43000684a1",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "junction",
+          "points_normalized": [
+            [
+              0.001587,
+              0.190123
+            ],
+            [
+              0.26746,
+              0.164727
+            ],
+            [
+              0.630952,
+              0.168959
+            ],
+            [
+              0.780159,
+              0.194356
+            ],
+            [
+              1,
+              0.231041
+            ],
+            [
+              0.990234,
+              0.395833
+            ],
+            [
+              0.990234,
+              0.986111
+            ],
+            [
+              0.007812,
+              0.986111
+            ],
+            [
+              0.007812,
+              0.472222
+            ],
+            [
+              0,
+              0.356614
+            ]
+          ],
+          "points_px": [
+            [
+              0.81,
+              54.76
+            ],
+            [
+              136.94,
+              47.44
+            ],
+            [
+              323.05,
+              48.66
+            ],
+            [
+              399.44,
+              55.97
+            ],
+            [
+              512,
+              66.54
+            ],
+            [
+              507,
+              114
+            ],
+            [
+              507,
+              284
+            ],
+            [
+              4,
+              284
+            ],
+            [
+              4,
+              136
+            ],
+            [
+              0,
+              102.7
+            ]
+          ],
+          "direction_note": "Vùng hình học dự thảo; chưa xác nhận hướng lưu thông từ một ảnh đêm."
+        }
+      ],
+      "note": "ROI giao lộ gần bao cả xe đi thẳng và rẽ; loại mặt tiền/vỉa hè và đường quá xa. Nếu graph cần một hướng thì phải tách lại ROI."
+    },
+    {
+      "index": 10,
+      "camera_id": "58ad6214bd82540010390be2",
+      "name": "Cong_Hoa_Hoang_Hoa_Tham",
+      "reference_image": "data/raw/snapshots/58ad6214bd82540010390be2/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "9bd92a3aac63e5943592a8842121ca17e967decab7d39f6a101eec94236e7c4c",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "carriageway",
+          "points_normalized": [
+            [
+              0.130859,
+              1
+            ],
+            [
+              0.112698,
+              0.691005
+            ],
+            [
+              0.157143,
+              0.298765
+            ],
+            [
+              0.226984,
+              0.279012
+            ],
+            [
+              0.292969,
+              0.267361
+            ],
+            [
+              0.395238,
+              0.263492
+            ],
+            [
+              0.450794,
+              0.370723
+            ],
+            [
+              0.540476,
+              0.667019
+            ],
+            [
+              0.662698,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              67,
+              288
+            ],
+            [
+              57.7,
+              199.01
+            ],
+            [
+              80.46,
+              86.04
+            ],
+            [
+              116.22,
+              80.36
+            ],
+            [
+              150,
+              77
+            ],
+            [
+              202.36,
+              75.89
+            ],
+            [
+              230.81,
+              106.77
+            ],
+            [
+              276.72,
+              192.1
+            ],
+            [
+              339.3,
+              288
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        }
+      ],
+      "note": "Phần đường gần và trung cảnh; loại vỉa hè phải và cây bên trái. Một vùng gộp, chưa xác nhận chiều xe theo biển báo."
+    },
+    {
+      "index": 11,
+      "camera_id": "59414c883dcfc400106f260b",
+      "name": "Cong_Hoa_Binh_Gia",
+      "reference_image": "data/raw/snapshots/59414c883dcfc400106f260b/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "22f50e004812877aa8d894d0433ed7e674a6b0302b780f4c45e4030cffc8f0b9",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "near_carriageway",
+          "points_normalized": [
+            [
+              0,
+              0.555556
+            ],
+            [
+              0.263672,
+              0.423611
+            ],
+            [
+              0.383333,
+              0.352381
+            ],
+            [
+              0.584127,
+              0.218342
+            ],
+            [
+              0.76746,
+              0.231041
+            ],
+            [
+              0.542969,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              0,
+              160
+            ],
+            [
+              135,
+              122
+            ],
+            [
+              196.27,
+              101.49
+            ],
+            [
+              299.07,
+              62.88
+            ],
+            [
+              392.94,
+              66.54
+            ],
+            [
+              278,
+              288
+            ],
+            [
+              0,
+              288
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        },
+        {
+          "region_id": "R2",
+          "name": "far_side_carriageway",
+          "points_normalized": [
+            [
+              0.783203,
+              0.166667
+            ],
+            [
+              1,
+              0.157672
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.734127,
+              1
+            ],
+            [
+              0.554762,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              401,
+              48
+            ],
+            [
+              512,
+              45.41
+            ],
+            [
+              512,
+              288
+            ],
+            [
+              375.87,
+              288
+            ],
+            [
+              284.04,
+              288
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        }
+      ],
+      "note": "Hai phía dải phân cách. Vùng phải dừng trước thiết bị camera/cột che tiền cảnh; cần ảnh ngày để kiểm tra mép vỉa hè và hướng đường."
+    },
+    {
+      "index": 12,
+      "camera_id": "5d8cdb0a766c880017188964",
+      "name": "Truong_Chinh_Xuan_Hong",
+      "reference_image": "data/raw/snapshots/5d8cdb0a766c880017188964/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "7311bcd39ba30ce5e566e432a1780fefb09adfe0fae34d737fd1c6ada94db0c2",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "left_of_barrier",
+          "points_normalized": [
+            [
+              0,
+              0.347222
+            ],
+            [
+              0,
+              0.21552
+            ],
+            [
+              0.184127,
+              0.219753
+            ],
+            [
+              0.314286,
+              0.207055
+            ],
+            [
+              0.481746,
+              0.218342
+            ],
+            [
+              0.480469,
+              0.506944
+            ],
+            [
+              0.411905,
+              0.695238
+            ],
+            [
+              0.363492,
+              0.830688
+            ],
+            [
+              0.205078,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              0,
+              100
+            ],
+            [
+              0,
+              62.07
+            ],
+            [
+              94.27,
+              63.29
+            ],
+            [
+              160.91,
+              59.63
+            ],
+            [
+              246.65,
+              62.88
+            ],
+            [
+              246,
+              146
+            ],
+            [
+              210.9,
+              200.23
+            ],
+            [
+              186.11,
+              239.24
+            ],
+            [
+              105,
+              288
+            ],
+            [
+              0,
+              288
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        },
+        {
+          "region_id": "R2",
+          "name": "right_of_barrier",
+          "points_normalized": [
+            [
+              0.485714,
+              0.211287
+            ],
+            [
+              0.553968,
+              0.209877
+            ],
+            [
+              0.756349,
+              0.187302
+            ],
+            [
+              1,
+              0.204233
+            ],
+            [
+              0.998047,
+              0.576389
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.242188,
+              1
+            ],
+            [
+              0.388672,
+              0.819444
+            ],
+            [
+              0.430952,
+              0.658554
+            ],
+            [
+              0.503906,
+              0.517361
+            ]
+          ],
+          "points_px": [
+            [
+              248.69,
+              60.85
+            ],
+            [
+              283.63,
+              60.44
+            ],
+            [
+              387.25,
+              53.94
+            ],
+            [
+              512,
+              58.82
+            ],
+            [
+              511,
+              166
+            ],
+            [
+              512,
+              288
+            ],
+            [
+              124,
+              288
+            ],
+            [
+              199,
+              236
+            ],
+            [
+              220.65,
+              189.66
+            ],
+            [
+              258,
+              149
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        }
+      ],
+      "note": "Chia hai phía rào chắn công trường, loại đường chân trời lóa và vùng vỉa hè bên phải trên ảnh. Không suy ra chiều lưu thông từ một frame."
+    },
+    {
+      "index": 13,
+      "camera_id": "5d8cdbdc766c88001718896a",
+      "name": "Hoang_Van_Thu_Cong_Hoa",
+      "reference_image": "data/raw/snapshots/5d8cdbdc766c88001718896a/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "0d8b003a9211dd14b94f8767e9ae196700ed04b880b9e048b151e27b996c8b99",
+      "review_status": "approved",
+      "confidence": "low",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "foreground_turning_area",
+          "points_normalized": [
+            [
+              0,
+              0.517361
+            ],
+            [
+              0,
+              0.343915
+            ],
+            [
+              0.134921,
+              0.348148
+            ],
+            [
+              0.447266,
+              0.576389
+            ],
+            [
+              0.429688,
+              0.649306
+            ],
+            [
+              0.462891,
+              0.753472
+            ],
+            [
+              0.564453,
+              0.829861
+            ],
+            [
+              0.765625,
+              0.927083
+            ],
+            [
+              0.851562,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              0,
+              149
+            ],
+            [
+              0,
+              99.05
+            ],
+            [
+              69.08,
+              100.27
+            ],
+            [
+              229,
+              166
+            ],
+            [
+              220,
+              187
+            ],
+            [
+              237,
+              217
+            ],
+            [
+              289,
+              239
+            ],
+            [
+              392,
+              267
+            ],
+            [
+              436,
+              288
+            ],
+            [
+              0,
+              288
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        },
+        {
+          "region_id": "R2",
+          "name": "across_roundabout",
+          "points_normalized": [
+            [
+              0.298413,
+              0.459612
+            ],
+            [
+              0.138095,
+              0.343915
+            ],
+            [
+              0.516667,
+              0.329806
+            ],
+            [
+              0.634127,
+              0.370723
+            ],
+            [
+              0.98254,
+              0.407407
+            ],
+            [
+              1,
+              0.593651
+            ],
+            [
+              0.740234,
+              0.572917
+            ],
+            [
+              0.552734,
+              0.572917
+            ],
+            [
+              0.458984,
+              0.576389
+            ],
+            [
+              0.359375,
+              0.510417
+            ]
+          ],
+          "points_px": [
+            [
+              152.79,
+              132.37
+            ],
+            [
+              70.7,
+              99.05
+            ],
+            [
+              264.53,
+              94.98
+            ],
+            [
+              324.67,
+              106.77
+            ],
+            [
+              503.06,
+              117.33
+            ],
+            [
+              512,
+              170.97
+            ],
+            [
+              379,
+              165
+            ],
+            [
+              283,
+              165
+            ],
+            [
+              235,
+              166
+            ],
+            [
+              184,
+              147
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        }
+      ],
+      "note": "Loại đảo cây/đài trang trí lớn bên phải. Chỉ giữ dải mặt đường quan sát được quanh đảo; vùng tối cần kiểm tra bằng ảnh ngày. Biên hai vùng sát nhau, cộng theo union thay vì cộng box hai lần."
+    },
+    {
+      "index": 14,
+      "camera_id": "5d8cdc57766c88001718896e",
+      "name": "Ly_Thuong_Kiet_Lac_Long_Quan",
+      "reference_image": "data/raw/snapshots/5d8cdc57766c88001718896e/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "183054c2904bf9dcd56a7d48b813e351ebd67462219048b0f16f0481e9aaf449",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "near_junction",
+          "points_normalized": [
+            [
+              0,
+              0.496528
+            ],
+            [
+              0.287109,
+              0.461806
+            ],
+            [
+              0.416667,
+              0.465256
+            ],
+            [
+              0.543651,
+              0.429982
+            ],
+            [
+              0.625397,
+              0.407407
+            ],
+            [
+              0.742188,
+              0.496528
+            ],
+            [
+              0.833984,
+              0.600694
+            ],
+            [
+              0.923828,
+              0.8125
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.613281,
+              1
+            ],
+            [
+              0.625,
+              0.881944
+            ],
+            [
+              0.357422,
+              0.857639
+            ],
+            [
+              0.336508,
+              0.881481
+            ],
+            [
+              0.315873,
+              0.908289
+            ],
+            [
+              0.296875,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              0,
+              143
+            ],
+            [
+              147,
+              133
+            ],
+            [
+              213.33,
+              133.99
+            ],
+            [
+              278.35,
+              123.83
+            ],
+            [
+              320.2,
+              117.33
+            ],
+            [
+              380,
+              143
+            ],
+            [
+              427,
+              173
+            ],
+            [
+              473,
+              234
+            ],
+            [
+              512,
+              288
+            ],
+            [
+              314,
+              288
+            ],
+            [
+              320,
+              254
+            ],
+            [
+              183,
+              247
+            ],
+            [
+              172.29,
+              253.87
+            ],
+            [
+              161.73,
+              261.59
+            ],
+            [
+              152,
+              288
+            ],
+            [
+              0,
+              288
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        },
+        {
+          "region_id": "R2",
+          "name": "left_approach",
+          "points_normalized": [
+            [
+              0,
+              0.336806
+            ],
+            [
+              0.070312,
+              0.309028
+            ],
+            [
+              0.138672,
+              0.232639
+            ],
+            [
+              0.305556,
+              0.212698
+            ],
+            [
+              0.518254,
+              0.205644
+            ],
+            [
+              0.519841,
+              0.356614
+            ],
+            [
+              0.423016,
+              0.446914
+            ],
+            [
+              0.292969,
+              0.444444
+            ],
+            [
+              0,
+              0.482639
+            ]
+          ],
+          "points_px": [
+            [
+              0,
+              97
+            ],
+            [
+              36,
+              89
+            ],
+            [
+              71,
+              67
+            ],
+            [
+              156.44,
+              61.26
+            ],
+            [
+              265.35,
+              59.23
+            ],
+            [
+              266.16,
+              102.7
+            ],
+            [
+              216.58,
+              128.71
+            ],
+            [
+              150,
+              128
+            ],
+            [
+              0,
+              139
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        },
+        {
+          "region_id": "R3",
+          "name": "right_approach",
+          "points_normalized": [
+            [
+              0.648438,
+              0.385417
+            ],
+            [
+              0.527778,
+              0.349559
+            ],
+            [
+              0.534921,
+              0.180247
+            ],
+            [
+              0.779297,
+              0.197917
+            ],
+            [
+              0.921875,
+              0.177083
+            ],
+            [
+              1,
+              0.173192
+            ],
+            [
+              1,
+              0.291667
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.912698,
+              0.741799
+            ],
+            [
+              0.821429,
+              0.571076
+            ],
+            [
+              0.753906,
+              0.482639
+            ],
+            [
+              0.688095,
+              0.42575
+            ]
+          ],
+          "points_px": [
+            [
+              332,
+              111
+            ],
+            [
+              270.22,
+              100.67
+            ],
+            [
+              273.88,
+              51.91
+            ],
+            [
+              399,
+              57
+            ],
+            [
+              472,
+              51
+            ],
+            [
+              512,
+              49.88
+            ],
+            [
+              512,
+              84
+            ],
+            [
+              512,
+              288
+            ],
+            [
+              467.3,
+              213.64
+            ],
+            [
+              420.57,
+              164.47
+            ],
+            [
+              386,
+              139
+            ],
+            [
+              352.3,
+              122.62
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        }
+      ],
+      "note": "Ba vùng tránh đảo tròn ở giữa và đảo giao thông tiền cảnh. Có nhiều hướng tại nút giao; không coi mỗi vùng là lane có hướng xác định. Ranh giới gần xe bus và quanh đảo cần duyệt."
+    },
+    {
+      "index": 15,
+      "camera_id": "5deb576d1dc17d7c5515ad08",
+      "name": "Cong_Hoa_Tan_Ky_Tan_Quy",
+      "reference_image": "data/raw/snapshots/5deb576d1dc17d7c5515ad08/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "24befb1e3fddb06acbd73eecf522892061c30a647ff73c556579a4d13e8f6ee5",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "whole_visible_road",
+          "points_normalized": [
+            [
+              0,
+              0.46875
+            ],
+            [
+              0.09375,
+              0.368056
+            ],
+            [
+              0.191406,
+              0.284722
+            ],
+            [
+              0.250794,
+              0.160494
+            ],
+            [
+              0.557143,
+              0.140741
+            ],
+            [
+              0.753175,
+              0.140741
+            ],
+            [
+              0.918254,
+              0.362258
+            ],
+            [
+              0.984127,
+              0.53157
+            ],
+            [
+              1,
+              0.604167
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              0,
+              135
+            ],
+            [
+              48,
+              106
+            ],
+            [
+              98,
+              82
+            ],
+            [
+              128.41,
+              46.22
+            ],
+            [
+              285.26,
+              40.53
+            ],
+            [
+              385.63,
+              40.53
+            ],
+            [
+              470.15,
+              104.33
+            ],
+            [
+              503.87,
+              153.09
+            ],
+            [
+              512,
+              174
+            ],
+            [
+              512,
+              288
+            ],
+            [
+              0,
+              288
+            ]
+          ],
+          "direction_note": "Gộp mặt đường nhìn thấy vì không có dải phân cách vật lý; chưa xác nhận hướng lưu thông."
+        }
+      ],
+      "note": "Một ROI gộp mặt đường gần/trung cảnh, không chừa khe nhân tạo theo tim đường để tránh bỏ xe chuyển làn. Loại đoàn xe nhỏ phía rất xa. Node đại diện tổng phương tiện quan sát được trong vùng, chưa tách chiều."
+    },
+    {
+      "index": 16,
+      "camera_id": "5deb576d1dc17d7c5515ad09",
+      "name": "Truong_Chinh_Hoang_Hoa_Tham",
+      "reference_image": "data/raw/snapshots/5deb576d1dc17d7c5515ad09/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "e728133b634b019fb73aa9d5d4f138030e2681f13b2cf8fdbdb733227e41e98b",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "near_junction",
+          "points_normalized": [
+            [
+              0,
+              0.242328
+            ],
+            [
+              0.131746,
+              0.267725
+            ],
+            [
+              0.236508,
+              0.239506
+            ],
+            [
+              0.342857,
+              0.233862
+            ],
+            [
+              0.437302,
+              0.194356
+            ],
+            [
+              0.490476,
+              0.209877
+            ],
+            [
+              0.603175,
+              0.104056
+            ],
+            [
+              0.845238,
+              0.115344
+            ],
+            [
+              0.940476,
+              0.129453
+            ],
+            [
+              0.958984,
+              0.503472
+            ],
+            [
+              0.976562,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              0,
+              69.79
+            ],
+            [
+              67.45,
+              77.1
+            ],
+            [
+              121.09,
+              68.98
+            ],
+            [
+              175.54,
+              67.35
+            ],
+            [
+              223.9,
+              55.97
+            ],
+            [
+              251.12,
+              60.44
+            ],
+            [
+              308.83,
+              29.97
+            ],
+            [
+              432.76,
+              33.22
+            ],
+            [
+              481.52,
+              37.28
+            ],
+            [
+              491,
+              145
+            ],
+            [
+              500,
+              288
+            ],
+            [
+              0,
+              288
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        }
+      ],
+      "note": "Giữ phần nút giao gần/trung cảnh; loại vùng xa lóa, dải phân cách phía trên phải và vỉa hè. ROI gồm nhiều chuyển động tại giao lộ, cần xác nhận phù hợp định nghĩa node."
+    },
+    {
+      "index": 17,
+      "camera_id": "5deb576d1dc17d7c5515ad0a",
+      "name": "Hoang_Van_Thu_Xuan_Dieu",
+      "reference_image": "data/raw/snapshots/5deb576d1dc17d7c5515ad0a/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "0019c21b084ed38147bf74f500719c99233460393bd0be196a977fea8ad1927a",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "left_of_median",
+          "points_normalized": [
+            [
+              0.015625,
+              1
+            ],
+            [
+              0.046825,
+              0.744621
+            ],
+            [
+              0.235714,
+              0.564021
+            ],
+            [
+              0.288889,
+              0.420106
+            ],
+            [
+              0.339683,
+              0.295944
+            ],
+            [
+              0.403968,
+              0.295944
+            ],
+            [
+              0.515079,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              8,
+              288
+            ],
+            [
+              23.97,
+              214.45
+            ],
+            [
+              120.69,
+              162.44
+            ],
+            [
+              147.91,
+              120.99
+            ],
+            [
+              173.92,
+              85.23
+            ],
+            [
+              206.83,
+              85.23
+            ],
+            [
+              263.72,
+              288
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        },
+        {
+          "region_id": "R2",
+          "name": "right_of_median",
+          "points_normalized": [
+            [
+              0.407937,
+              0.286067
+            ],
+            [
+              0.462698,
+              0.2903
+            ],
+            [
+              0.571429,
+              0.403175
+            ],
+            [
+              0.714286,
+              0.545679
+            ],
+            [
+              0.937302,
+              0.78836
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.521484,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              208.86,
+              82.39
+            ],
+            [
+              236.9,
+              83.61
+            ],
+            [
+              292.57,
+              116.11
+            ],
+            [
+              365.71,
+              157.16
+            ],
+            [
+              479.9,
+              227.05
+            ],
+            [
+              512,
+              288
+            ],
+            [
+              267,
+              288
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        }
+      ],
+      "note": "Hai phần đường theo dải phân cách. Không lấy đường chân trời lóa đèn; phải kiểm tra mép đường trái bằng ảnh ngày. Xe lớn che xe nhỏ là giới hạn quan sát, không đổi ROI theo từng frame."
+    },
+    {
+      "index": 18,
+      "camera_id": "662b57471afb9c00172d9095",
+      "name": "Cong_Hoa_Ap_Bac",
+      "reference_image": "data/raw/snapshots/662b57471afb9c00172d9095/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "f8f283a018b227be47196b3bee619c59b90d2a74f33501754cc67dd02a6d3eb8",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "near_left_road",
+          "points_normalized": [
+            [
+              0,
+              0.638889
+            ],
+            [
+              0,
+              0.387654
+            ],
+            [
+              0.175397,
+              0.326984
+            ],
+            [
+              0.298413,
+              0.271958
+            ],
+            [
+              0.429365,
+              0.212698
+            ],
+            [
+              0.607143,
+              0.152028
+            ],
+            [
+              0.719841,
+              0.205644
+            ],
+            [
+              0.664286,
+              0.294533
+            ],
+            [
+              0.568359,
+              0.458333
+            ],
+            [
+              0.533203,
+              0.482639
+            ],
+            [
+              0.529297,
+              0.569444
+            ],
+            [
+              0.212891,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              0,
+              184
+            ],
+            [
+              0,
+              111.64
+            ],
+            [
+              89.8,
+              94.17
+            ],
+            [
+              152.79,
+              78.32
+            ],
+            [
+              219.83,
+              61.26
+            ],
+            [
+              310.86,
+              43.78
+            ],
+            [
+              368.56,
+              59.23
+            ],
+            [
+              340.11,
+              84.83
+            ],
+            [
+              291,
+              132
+            ],
+            [
+              273,
+              139
+            ],
+            [
+              271,
+              164
+            ],
+            [
+              109,
+              288
+            ],
+            [
+              0,
+              288
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        },
+        {
+          "region_id": "R2",
+          "name": "near_right_road",
+          "points_normalized": [
+            [
+              0.742064,
+              0.185891
+            ],
+            [
+              0.793651,
+              0.190123
+            ],
+            [
+              0.881746,
+              0.18448
+            ],
+            [
+              0.930952,
+              0.596473
+            ],
+            [
+              0.925397,
+              0.798236
+            ],
+            [
+              0.938889,
+              1
+            ],
+            [
+              0.78125,
+              1
+            ],
+            [
+              0.279297,
+              1
+            ],
+            [
+              0.552734,
+              0.604167
+            ],
+            [
+              0.560547,
+              0.496528
+            ],
+            [
+              0.597656,
+              0.413194
+            ]
+          ],
+          "points_px": [
+            [
+              379.94,
+              53.54
+            ],
+            [
+              406.35,
+              54.76
+            ],
+            [
+              451.45,
+              53.13
+            ],
+            [
+              476.65,
+              171.78
+            ],
+            [
+              473.8,
+              229.89
+            ],
+            [
+              480.71,
+              288
+            ],
+            [
+              400,
+              288
+            ],
+            [
+              143,
+              288
+            ],
+            [
+              283,
+              174
+            ],
+            [
+              287,
+              143
+            ],
+            [
+              306,
+              119
+            ]
+          ],
+          "direction_note": "Vùng hình học theo ảnh; chưa xác nhận hướng giao thông thực tế."
+        }
+      ],
+      "note": "Hai vùng phần đường gần, loại dải phân cách, cây che bên phải và dải xe xa phía trên. Giới hạn quan sát không bao phủ toàn bộ giao lộ; kiểm tra lại các nhánh sau khi có ảnh ngày."
+    },
+    {
+      "index": 19,
+      "camera_id": "662b57711afb9c00172d90a7",
+      "name": "Cong_Hoa_Duong_C4",
+      "reference_image": "data/raw/snapshots/662b57711afb9c00172d90a7/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "c33de0b5fa903b2627a9e730ca237ad8fc24bac6703596610ccf502196b3b6e9",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "phan_duong_trai",
+          "points_normalized": [
+            [
+              0.107937,
+              0.280423
+            ],
+            [
+              0.216667,
+              0.236684
+            ],
+            [
+              0.773438,
+              0.979167
+            ],
+            [
+              0.03125,
+              0.979167
+            ],
+            [
+              0.039062,
+              0.604167
+            ]
+          ],
+          "points_px": [
+            [
+              55.26,
+              80.76
+            ],
+            [
+              110.93,
+              68.16
+            ],
+            [
+              396,
+              282
+            ],
+            [
+              16,
+              282
+            ],
+            [
+              20,
+              174
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        },
+        {
+          "region_id": "R2",
+          "name": "phan_duong_phai",
+          "points_normalized": [
+            [
+              0.24127,
+              0.259259
+            ],
+            [
+              0.423016,
+              0.218342
+            ],
+            [
+              1,
+              0.482187
+            ],
+            [
+              0.990234,
+              0.979167
+            ],
+            [
+              0.805556,
+              0.985891
+            ],
+            [
+              0.54127,
+              0.645855
+            ]
+          ],
+          "points_px": [
+            [
+              123.53,
+              74.67
+            ],
+            [
+              216.58,
+              62.88
+            ],
+            [
+              512,
+              138.87
+            ],
+            [
+              507,
+              282
+            ],
+            [
+              412.44,
+              283.94
+            ],
+            [
+              277.13,
+              186.01
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        }
+      ],
+      "note": "Tên trên ảnh là Cộng Hòa - Đường A4, trong danh sách là C4; cần xác nhận metadata. Loại vùng xa phía trên và dải phân cách; ảnh có đốm lóa/mờ bên trái. Lưu ý metadata: tên crawler ghi Đường C4 nhưng chữ trên ảnh ghi Đường A4; giữ camera ID làm định danh."
+    },
+    {
+      "index": 20,
+      "camera_id": "662b58401afb9c00172d90f5",
+      "name": "Hoang_Van_Thu_Bui_Thi_Xuan",
+      "reference_image": "data/raw/snapshots/662b58401afb9c00172d90f5/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "241d002152cd72a837720f871eea9c25cdf25a1ccbd008a15b512ed7fd04afeb",
+      "review_status": "approved",
+      "confidence": "low",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "duong_mat_dat",
+          "points_normalized": [
+            [
+              0.009524,
+              0.26067
+            ],
+            [
+              0.254762,
+              0.235273
+            ],
+            [
+              0.371429,
+              0.42575
+            ],
+            [
+              0.553175,
+              0.737566
+            ],
+            [
+              0.715873,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              4.88,
+              75.07
+            ],
+            [
+              130.44,
+              67.76
+            ],
+            [
+              190.17,
+              122.62
+            ],
+            [
+              283.23,
+              212.42
+            ],
+            [
+              366.53,
+              288
+            ],
+            [
+              0,
+              288
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        },
+        {
+          "region_id": "R2",
+          "name": "mat_duong_cau_vuot",
+          "points_normalized": [
+            [
+              0.210317,
+              0.104056
+            ],
+            [
+              0.416667,
+              0.09418
+            ],
+            [
+              1,
+              0.112522
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.734127,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              107.68,
+              29.97
+            ],
+            [
+              213.33,
+              27.12
+            ],
+            [
+              512,
+              32.41
+            ],
+            [
+              512,
+              288
+            ],
+            [
+              375.87,
+              288
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        }
+      ],
+      "note": "Hai tầng đường khác nhau: mặt đất và cầu vượt. Cần quyết định tách thành hai tín hiệu hoặc tổng hai ROI; lan can che chân xe trên cầu làm quy tắc đáy box kém ổn định."
+    },
+    {
+      "index": 21,
+      "camera_id": "662b58791afb9c00172d9107",
+      "name": "225_Hoang_Van_Thu",
+      "reference_image": "data/raw/snapshots/662b58791afb9c00172d9107/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "620e552d542c18670a937297f67af04ac318ba8d3a1df5a4f8690d9cfba523ad",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "long_duong_quan_sat",
+          "points_normalized": [
+            [
+              0,
+              0.238095
+            ],
+            [
+              0.376984,
+              0.166138
+            ],
+            [
+              1,
+              0.479365
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0.770018
+            ],
+            [
+              0,
+              0.503351
+            ]
+          ],
+          "points_px": [
+            [
+              0,
+              68.57
+            ],
+            [
+              193.02,
+              47.85
+            ],
+            [
+              512,
+              138.06
+            ],
+            [
+              512,
+              288
+            ],
+            [
+              0,
+              288
+            ],
+            [
+              0,
+              221.77
+            ],
+            [
+              0,
+              144.97
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        }
+      ],
+      "note": "Ảnh ghi Hoàng Văn Thụ - Số 255, tên cấu hình 225_Hoang_Van_Thu. Bỏ vùng xa và thân cây/vỉa hè bên trái; cành cây vẫn che một phần ảnh. Lưu ý metadata: tên crawler ghi 225 nhưng chữ trên ảnh ghi Số 255 Hoàng Văn Thụ; giữ camera ID làm định danh."
+    },
+    {
+      "index": 22,
+      "camera_id": "662b5a401afb9c00172d91fc",
+      "name": "Truong_Chinh_Nguyen_Hong_Dao",
+      "reference_image": "data/raw/snapshots/662b5a401afb9c00172d91fc/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "e12bd896383f1442f8dec19c93f12d0a2abf7c16522b3b984438a4a53078f028",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "phan_duong_trai",
+          "points_normalized": [
+            [
+              0.009766,
+              0.392361
+            ],
+            [
+              0.393651,
+              0.22963
+            ],
+            [
+              0.71746,
+              0.168959
+            ],
+            [
+              0.881746,
+              0.192945
+            ],
+            [
+              0.590476,
+              0.820811
+            ],
+            [
+              0.503968,
+              1
+            ],
+            [
+              0.009766,
+              0.982639
+            ]
+          ],
+          "points_px": [
+            [
+              5,
+              113
+            ],
+            [
+              201.55,
+              66.13
+            ],
+            [
+              367.34,
+              48.66
+            ],
+            [
+              451.45,
+              55.57
+            ],
+            [
+              302.32,
+              236.39
+            ],
+            [
+              258.03,
+              288
+            ],
+            [
+              5,
+              283
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        },
+        {
+          "region_id": "R2",
+          "name": "phan_duong_phai",
+          "points_normalized": [
+            [
+              0.892857,
+              0.183069
+            ],
+            [
+              1,
+              0.188713
+            ],
+            [
+              0.992188,
+              0.982639
+            ],
+            [
+              0.517578,
+              0.982639
+            ],
+            [
+              0.708984,
+              0.597222
+            ]
+          ],
+          "points_px": [
+            [
+              457.14,
+              52.72
+            ],
+            [
+              512,
+              54.35
+            ],
+            [
+              508,
+              283
+            ],
+            [
+              265,
+              283
+            ],
+            [
+              363,
+              172
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        }
+      ],
+      "note": "Tách hai phần đường theo dải phân cách chéo. Phần xa chỉ lấy tới khu vực xe còn phân biệt được; cần xem ban ngày để chốt mép trái sát công trình."
+    },
+    {
+      "index": 23,
+      "camera_id": "662b5a9c1afb9c00172d9240",
+      "name": "Truong_Chinh_Nguyen_Thai_Binh",
+      "reference_image": "data/raw/snapshots/662b5a9c1afb9c00172d9240/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "e14a78a73fb1a03d9714b253d02c390c7fc660b5c0eebbaff552138e29cccfb9",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "phan_duong_trai",
+          "points_normalized": [
+            [
+              0.318254,
+              0.153439
+            ],
+            [
+              0.397619,
+              0.163316
+            ],
+            [
+              0.480159,
+              0.359436
+            ],
+            [
+              0.732422,
+              0.982639
+            ],
+            [
+              0.126984,
+              1
+            ],
+            [
+              0.190476,
+              0.585185
+            ]
+          ],
+          "points_px": [
+            [
+              162.95,
+              44.19
+            ],
+            [
+              203.58,
+              47.04
+            ],
+            [
+              245.84,
+              103.52
+            ],
+            [
+              375,
+              283
+            ],
+            [
+              65.02,
+              288
+            ],
+            [
+              97.52,
+              168.53
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        },
+        {
+          "region_id": "R2",
+          "name": "phan_duong_phai",
+          "points_normalized": [
+            [
+              0.399206,
+              0.136508
+            ],
+            [
+              0.496825,
+              0.122399
+            ],
+            [
+              0.992188,
+              0.600694
+            ],
+            [
+              0.992188,
+              0.982639
+            ],
+            [
+              0.822266,
+              0.982639
+            ],
+            [
+              0.542969,
+              0.447917
+            ]
+          ],
+          "points_px": [
+            [
+              204.39,
+              39.31
+            ],
+            [
+              254.37,
+              35.25
+            ],
+            [
+              508,
+              173
+            ],
+            [
+              508,
+              283
+            ],
+            [
+              421,
+              283
+            ],
+            [
+              278,
+              129
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        }
+      ],
+      "note": "Loại dải phân cách và vỉa hè; cây bên trái có thể che xe. Bỏ vùng đèn chói xa phía trên."
+    },
+    {
+      "index": 24,
+      "camera_id": "662b5b271afb9c00172d9296",
+      "name": "Truong_Chinh_Tan_Hai",
+      "reference_image": "data/raw/snapshots/662b5b271afb9c00172d9296/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "97a3fbe7a885c6123b678ea4170ffd805e9f6c32e54cd60efdfd3c9b60d837d8",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "phan_duong_trai",
+          "points_normalized": [
+            [
+              0.233333,
+              0.202822
+            ],
+            [
+              0.333333,
+              0.185891
+            ],
+            [
+              0.402344,
+              0.4375
+            ],
+            [
+              0.611328,
+              0.982639
+            ],
+            [
+              0.147619,
+              1
+            ],
+            [
+              0.203968,
+              0.633157
+            ]
+          ],
+          "points_px": [
+            [
+              119.47,
+              58.41
+            ],
+            [
+              170.67,
+              53.54
+            ],
+            [
+              206,
+              126
+            ],
+            [
+              313,
+              283
+            ],
+            [
+              75.58,
+              288
+            ],
+            [
+              104.43,
+              182.35
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        },
+        {
+          "region_id": "R2",
+          "name": "phan_duong_phai",
+          "points_normalized": [
+            [
+              0.327778,
+              0.171781
+            ],
+            [
+              0.471429,
+              0.190123
+            ],
+            [
+              0.769048,
+              0.466667
+            ],
+            [
+              0.992188,
+              0.774306
+            ],
+            [
+              0.992188,
+              0.982639
+            ],
+            [
+              0.638095,
+              1
+            ],
+            [
+              0.445238,
+              0.540035
+            ]
+          ],
+          "points_px": [
+            [
+              167.82,
+              49.47
+            ],
+            [
+              241.37,
+              54.76
+            ],
+            [
+              393.75,
+              134.4
+            ],
+            [
+              508,
+              223
+            ],
+            [
+              508,
+              283
+            ],
+            [
+              326.7,
+              288
+            ],
+            [
+              227.96,
+              155.53
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        }
+      ],
+      "note": "Hai phần đường ngăn bởi hàng rào/dải phân cách; mép xa và vỉa hè bị cây che. Cần ảnh ngày xác nhận mép làn sát lề phải."
+    },
+    {
+      "index": 25,
+      "camera_id": "662b5b481afb9c00172d92a8",
+      "name": "Truong_Chinh_Truong_Cong_Dinh",
+      "reference_image": "data/raw/snapshots/662b5b481afb9c00172d92a8/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "796cb9cb4d81911dd3828ecc5f74d7fc474efe96339a7ad1d3c114a7387ec9a2",
+      "review_status": "approved",
+      "confidence": "low",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "phan_duong_gan",
+          "points_normalized": [
+            [
+              0,
+              0.379189
+            ],
+            [
+              0.120635,
+              0.339683
+            ],
+            [
+              0.986508,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0.705115
+            ]
+          ],
+          "points_px": [
+            [
+              0,
+              109.21
+            ],
+            [
+              61.77,
+              97.83
+            ],
+            [
+              505.09,
+              288
+            ],
+            [
+              0,
+              288
+            ],
+            [
+              0,
+              203.07
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        },
+        {
+          "region_id": "R2",
+          "name": "phan_duong_xa",
+          "points_normalized": [
+            [
+              0.165873,
+              0.363668
+            ],
+            [
+              0.238889,
+              0.298765
+            ],
+            [
+              0.992188,
+              0.59375
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.584127,
+              0.681129
+            ],
+            [
+              0.280159,
+              0.451146
+            ]
+          ],
+          "points_px": [
+            [
+              84.93,
+              104.74
+            ],
+            [
+              122.31,
+              86.04
+            ],
+            [
+              508,
+              171
+            ],
+            [
+              512,
+              288
+            ],
+            [
+              299.07,
+              196.17
+            ],
+            [
+              143.44,
+              129.93
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        }
+      ],
+      "note": "Dải phân cách chéo chiếm nhiều khung hình. Loại đoạn xa bên trái và công trình phía trên; nhãn xe xa ban đêm khó kiểm chứng. Mép ROI trên phần đường xa cần kiểm tra bằng ảnh ngày."
+    },
+    {
+      "index": 26,
+      "camera_id": "66b1c4a2779f74001867418c",
+      "name": "Le_Van_Si_Pham_Van_Hai",
+      "reference_image": "data/raw/snapshots/66b1c4a2779f74001867418c/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "22d3ab8a6edb75d7e615b205ee4177cfca52221cd3d47dbec0efb959192eceb4",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "doan_duong_truoc_nut_giao",
+          "points_normalized": [
+            [
+              0.300794,
+              0.157672
+            ],
+            [
+              0.575397,
+              0.119577
+            ],
+            [
+              0.854762,
+              0.565432
+            ],
+            [
+              0.954762,
+              0.703704
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.939683,
+              1
+            ],
+            [
+              0.123016,
+              0.987302
+            ]
+          ],
+          "points_px": [
+            [
+              154.01,
+              45.41
+            ],
+            [
+              294.6,
+              34.44
+            ],
+            [
+              437.64,
+              162.84
+            ],
+            [
+              488.84,
+              202.67
+            ],
+            [
+              512,
+              288
+            ],
+            [
+              481.12,
+              288
+            ],
+            [
+              62.98,
+              284.34
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        }
+      ],
+      "note": "Lấy đoạn đường trước vạch qua đường, gồm hai phía quan sát trong cùng một ROI; chưa lấy vùng giao cắt xa để giảm nhập nhằng. Loại vỉa hè/cây và xe đỗ ngoài lòng đường."
+    },
+    {
+      "index": 27,
+      "camera_id": "66b1c4e7779f7400186741e4",
+      "name": "Hoang_Van_Thu_Pham_Van_Hai",
+      "reference_image": "data/raw/snapshots/66b1c4e7779f7400186741e4/20261114_214301.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "a2d6562a1e33701446081bf25ba06ba40d97eb174e0e6e208f5daa5bef9b71ea",
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "phan_duong_trai",
+          "points_normalized": [
+            [
+              0.344444,
+              0.207055
+            ],
+            [
+              0.499206,
+              0.211287
+            ],
+            [
+              0.490234,
+              0.986111
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0.101587,
+              0.737566
+            ],
+            [
+              0.214286,
+              0.51746
+            ]
+          ],
+          "points_px": [
+            [
+              176.36,
+              59.63
+            ],
+            [
+              255.59,
+              60.85
+            ],
+            [
+              251,
+              284
+            ],
+            [
+              0,
+              288
+            ],
+            [
+              52.01,
+              212.42
+            ],
+            [
+              109.71,
+              149.03
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        },
+        {
+          "region_id": "R2",
+          "name": "phan_duong_phai",
+          "points_normalized": [
+            [
+              0.498413,
+              0.221164
+            ],
+            [
+              0.620635,
+              0.235273
+            ],
+            [
+              0.79127,
+              0.228219
+            ],
+            [
+              0.813492,
+              0.706526
+            ],
+            [
+              0.95,
+              1
+            ],
+            [
+              0.496825,
+              1
+            ]
+          ],
+          "points_px": [
+            [
+              255.19,
+              63.7
+            ],
+            [
+              317.77,
+              67.76
+            ],
+            [
+              405.13,
+              65.73
+            ],
+            [
+              416.51,
+              203.48
+            ],
+            [
+              486.4,
+              288
+            ],
+            [
+              254.37,
+              288
+            ]
+          ],
+          "direction_note": "Hướng mô tả theo vị trí trong ảnh; cần kiểm tra hướng lưu thông bằng chuỗi ảnh."
+        }
+      ],
+      "note": "Tách hai phần đường quan sát theo trục giữa ảnh; chưa xác nhận hướng lưu thông thực tế. Cây che nhiều phía phải; không thể loại hết cành che bằng đa giác đơn, cần đánh dấu chất lượng quan sát."
+    },
+    {
+      "index": 28,
+      "camera_id": "5d8cdb4b766c880017188966",
+      "name": "Hoang_Van_Thu_Ut_Tich",
+      "reference_image": "data/raw/snapshots/5d8cdb4b766c880017188966/20261114_104306.jpg",
+      "reference_size": [
+        512,
+        288
+      ],
+      "reference_image_sha256": "db8f9492f5fab2f13a09eb9dc8a79a3225da0d021d12e5be981638c31beaafce",
+      "reference_source": {
+        "repo_id": "ericng17/hcm_traffic_snapshots5",
+        "path": "snapshots/5d8cdb4b766c880017188966/20261114_104306.jpg",
+        "matches_user_attachment": true
+      },
+      "review_status": "approved",
+      "confidence": "medium",
+      "regions": [
+        {
+          "region_id": "R1",
+          "name": "junction_excluding_utility_cabinet",
+          "points_normalized": [
+            [
+              0.035156,
+              0.236111
+            ],
+            [
+              0.109375,
+              0.197917
+            ],
+            [
+              0.311111,
+              0.180247
+            ],
+            [
+              0.399206,
+              0.223986
+            ],
+            [
+              0.48254,
+              0.286067
+            ],
+            [
+              0.535714,
+              0.336861
+            ],
+            [
+              0.592063,
+              0.358025
+            ],
+            [
+              0.654297,
+              0.388889
+            ],
+            [
+              0.78125,
+              0.388889
+            ],
+            [
+              0.888672,
+              0.409722
+            ],
+            [
+              0.996094,
+              0.444444
+            ],
+            [
+              0.996094,
+              0.993056
+            ],
+            [
+              0.349609,
+              0.993056
+            ],
+            [
+              0.273016,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0.738977
+            ],
+            [
+              0,
+              0.518871
+            ]
+          ],
+          "points_px": [
+            [
+              18,
+              68
+            ],
+            [
+              56,
+              57
+            ],
+            [
+              159.29,
+              51.91
+            ],
+            [
+              204.39,
+              64.51
+            ],
+            [
+              247.06,
+              82.39
+            ],
+            [
+              274.29,
+              97.02
+            ],
+            [
+              303.14,
+              103.11
+            ],
+            [
+              335,
+              112
+            ],
+            [
+              400,
+              112
+            ],
+            [
+              455,
+              118
+            ],
+            [
+              510,
+              128
+            ],
+            [
+              510,
+              286
+            ],
+            [
+              179,
+              286
+            ],
+            [
+              139.78,
+              288
+            ],
+            [
+              0,
+              288
+            ],
+            [
+              0,
+              212.83
+            ],
+            [
+              0,
+              149.43
+            ]
+          ],
+          "direction_note": "Giữ phần đường gần và nút giao; chưa phân tách hướng lưu thông từ một ảnh."
+        }
+      ],
+      "note": "ROI lõm loại tủ điện lớn ở góc dưới trái, vỉa hè Co.opmart và phần đường quá xa phía trên trái. Giữ xe đang chờ/đi ngang/chuyển hướng trong vùng; phần mặt đường bị tủ che không quan sát được. Ảnh ngày 14/11/2026 lúc 10:43:05 trên overlay (tên file crawler 10:43:06), cần kiểm tra thêm ảnh đêm và góc nhìn ổn định trước khi duyệt."
+    }
+  ],
+  "missing_cameras": []
+}

@@ -7,6 +7,44 @@ Script nhận ảnh local hoặc dữ liệu Hugging Face, bắt buộc truyền
 Các script và notebook inference toàn ảnh trước đây đã được thay thế.
 Notebook fine-tune và công cụ duyệt ROI vẫn được giữ.
 
+## Benchmark ba checkpoint cùng ROI
+
+Dùng `notebooks/colab_benchmark_yolo_models.ipynb` trên Colab hoặc kernel GPU
+local/server. Cell cấu hình điền sẵn ba checkpoint trong `reports/`: YOLOv8s,
+YOLO11l và YOLO26x. Sửa `ROOT`/`MODELS` theo đường dẫn trên máy chạy kernel.
+Notebook nhúng engine và ROI approved, tự đổi thứ tự class bằng tên, cache
+weights/validation/mẫu camera vào ổ local và chạy lần lượt trên một GPU.
+
+Validation dùng chung `finetune_data/data.yaml`: native mAP với `conf=0.001`,
+và một lượt dự đoán riêng để quét `[0.25, 0.35, 0.4, 0.5, 0.6]`, tính P/R micro,
+MAE tổng xe, bias và MAE theo class. Nhãn trùng được bỏ giống native validator;
+thiếu file nhãn sẽ báo lỗi, không tự coi ảnh là không có xe. Không áp ROI camera
+lên ảnh Roboflow đã center-crop và không khớp camera. Nhãn thiếu hoặc tập đánh giá
+từng được dùng train sẽ giới hạn ý nghĩa kết quả; chưa xác nhận tính độc lập.
+
+Ảnh gốc lấy từ `SOURCE/<camera_id>/*.jpg`, tối đa `PER_CAMERA=50` ảnh/camera,
+cùng mẫu và cùng `ROI_CONF=0.35` cho mọi model. Lọc bằng hybrid: bottom-center
+trong/trên biên ROI hoặc diện tích box giao hợp các ROI / diện tích box ≥ 10%.
+28 camera chưa có nhãn nên chỉ xuất số đếm và ảnh ba model cạnh nhau, không tính
+accuracy/FP/FN hay xếp hạng đúng/sai cho CCTV. Đặt `DATA_YAML=None` nếu chỉ so ROI.
+
+Kết quả ở `reports/model-benchmark-<timestamp>/`: `detection_summary.csv`,
+`count_summary.csv`, `roi_comparison.csv`, `review.html` cùng `previews/`,
+`speed_summary.csv`, `run.json` và `inputs.json`. Thời gian là lượt dự đoán file
+local đã warmup, chưa gồm tải Hugging Face, ROI và vẽ/lưu ảnh; 28 ảnh không đủ
+để dự báo tốc độ toàn bộ 2 triệu ảnh. Giữ `test` cho đánh giá cuối, dùng `val`
+để chọn threshold. Chạy lượt mới khi đổi thiết lập; kết quả từng model được lưu
+theo từng phần, chưa có chức năng resume tự động.
+
+Có thể chạy script từ gốc repo với môi trường đã cài Ultralytics 8.4.218 và Shapely:
+
+```bash
+python scripts/benchmark_yolo_models.py \
+  --model yolov8s=reports/yolov8s-v20-640-run1/weights/best.pt \
+  --model yolo11l=reports/yolov11/best.pt \
+  --model yolo26x=reports/yolo26x/exp.pt
+```
+
 ## Chạy bằng notebook Colab
 
 Upload `notebooks/colab_yolo_roi_inference.ipynb` vào Google Colab và chọn runtime
@@ -69,8 +107,8 @@ Notebook tự chọn `USE_DRIVE = False` ngoài Colab. Nếu server có `/worksp
 đường dẫn mặc định là:
 
 - Weights: `/workspace/tfp/best.pt`.
-- Output đang chạy: `/workspace/tfp/outputs/yolo-roi-v1`.
-- Snapshot mỗi giờ: `/workspace/tfp/checkpoints/yolo-roi-v1`.
+- Output đang chạy: `/workspace/tfp/outputs/yolo-roi-overlap-v2`.
+- Snapshot mỗi giờ: `/workspace/tfp/checkpoints/yolo-roi-overlap-v2`.
 
 Sửa `RUNTIME_ROOT_PATH`, `WEIGHTS_PATH`, `BACKUP_ROOT_PATH` theo nơi lưu trên
 server. Notebook không cần Google Drive API. `HF_TOKEN` lấy từ biến môi trường
@@ -84,7 +122,7 @@ CKEY, sửa đường dẫn weights local nếu cần):
 ssh -p 1602 root@n1.ckey.vn 'mkdir -p /workspace/tfp'
 rsync -av -e 'ssh -p 1602' \
   src/models/yolo/yolo11l-v20-run1/weights/best.pt \
-  root@n1.ckey.vn :/workspace/tfp/best.pt
+  root@n1.ckey.vn:/workspace/tfp/best.pt
 ```
 
 Giữ terminal thứ hai trên laptop để kéo snapshot về local mỗi 5 phút. Snapshot
@@ -93,7 +131,7 @@ khi snapshot đầu tiên hoàn tất. Script không đồng bộ database đang
 
 ```bash
 bash scripts/sync_yolo_checkpoint.sh root@SERVER_IP SSH_PORT \
-  "$PWD/checkpoints/yolo-roi-v1" /workspace/tfp/checkpoints/yolo-roi-v1 300
+  "$PWD/checkpoints/yolo-roi-overlap-v2" /workspace/tfp/checkpoints/yolo-roi-overlap-v2 300
 ```
 
 Yêu cầu `ssh`, `rsync` trên laptop và `rsync` trên server. Script dùng kết nối SSH
@@ -126,11 +164,13 @@ hoặc version đã lưu mới dùng để resume; riêng CSV không đủ.
 
 ## Quy tắc đếm
 
-- Dùng `configs/camera_rois.reviewed.json`: trạng thái chung và từng camera phải
+- Dùng `configs/camera_rois.approved.json`: trạng thái chung và từng camera phải
   là `approved`; đa giác phải hợp lệ, tọa độ chuẩn hóa trong [0,1].
 - YOLO phát hiện trên ảnh gốc; chỉ đếm các class được chỉ định bằng `--classes`.
-- Điểm xét của xe là giữa cạnh đáy bounding box: `((x1+x2)/2, y2)`.
-  Điểm nằm trong hoặc trên biên bất kỳ ROI nào của camera thì xe được tính.
+- Bounding box được tính khi có phần giao diện tích lớn hơn 0 với bất kỳ ROI nào
+  của camera. Chồng lấn một phần rất nhỏ vẫn tính; không đặt ngưỡng IoU, tỷ lệ
+  overlap hay diện tích tối thiểu. Điểm giữa đáy box không quyết định việc đếm.
+- Box chỉ chạm cạnh hoặc đỉnh ROI mà không có diện tích giao thì không tính.
 - Các vùng được hợp lại: một detection nằm trong nhiều vùng vẫn chỉ tính một lần.
 - `total_vehicles` bằng tổng các cột đếm từng class sau khi lọc ROI.
 - Camera thiếu ROI làm dừng run. Không có chế độ đếm toàn ảnh dự phòng.
@@ -140,6 +180,41 @@ hoặc version đã lưu mới dùng để resume; riêng CSV không đủ.
 
 Đây là số xe quan sát tại từng ảnh, chưa phải lưu lượng xe đi qua hay nhãn kẹt xe.
 Không cộng số đếm của nhiều snapshot thành số xe duy nhất.
+
+Quy tắc được ghi trong `count_rule`:
+`bounding_box_positive_area_overlap_with_polygon_union`. Bộ polygon của ROI
+approved giữ nguyên; chỉ metadata quy tắc đếm được cập nhật. Script và notebook
+inference thường dùng quy tắc overlap này. Preview thường không còn chấm đáy giữa
+box; màu box thể hiện kết quả xét phần giao với ROI. Hai notebook YOLO26 review
+dùng quy tắc kết hợp riêng như mô tả bên dưới.
+
+Sau khi chuyển từ quy tắc điểm đáy giữa sang overlap, dùng tên run/output mới.
+Checkpoint cũ bị từ chối để không trộn hai cách đếm trong cùng một time series.
+Notebook mặc định đã chuyển sang tên run có hậu tố overlap-v2.
+
+### Quy tắc kết hợp trong notebook YOLO26 review
+
+`colab_yolo26x_exp_roi_review.ipynb` và `kaggle_yolo26x_exp_roi_review.ipynb` dùng:
+
+```text
+count = bottom_center_inside_or_on_roi OR intersection(box, ROI_union).area / box.area >= MIN_OVERLAP_RATIO
+```
+
+Đặt `MIN_OVERLAP_RATIO = 0.10` trong cell cấu hình (10% diện tích box); có thể thử
+0.05 hoặc 0.20 trong run mới. Đây không phải IoU NMS hoặc confidence YOLO. Shapely
+hợp các polygon trước khi tính diện tích để không cộng trùng vùng chồng nhau.
+Dependencies của hai notebook đã gồm `shapely>=2,<3`.
+
+Điểm đáy giữa trong hoặc trên biên ROI được tính ngay cả khi tỷ lệ giao thấp hơn
+ngưỡng. Nếu anchor ở ngoài, chỉ box đạt tỷ lệ mới được tính. Box có kích thước
+bằng 0 bị loại. Polygon và bytes của file approved giữ nguyên; metadata quy tắc
+trong file này được chấp nhận như mô tả geometry, còn `run.json` lưu quy tắc thực
+thi `bottom_center_inside_or_on_boundary_or_box_roi_union_area_ratio` và ngưỡng.
+
+Preview hai khung dùng cùng logic với số đếm, có chấm đáy giữa, nhãn phần trăm
+giao ROI và `anchor=in/out`. `RUN_NAME` mặc định có hậu tố hybrid-v3. Đổi ngưỡng
+hoặc quy tắc cần run mới; kiểm tra checkpoint diễn ra cả khi đã đạt TARGET_IMAGES.
+Script tham chiếu `scripts/infer_yolo26_roi_review.py` nhận `--min-overlap-ratio`.
 
 ## Chuẩn bị
 
@@ -182,13 +257,13 @@ Chạy thử 100 ảnh từ thư mục gốc dự án:
 python scripts/infer_yolo_roi.py \
   --source data/raw/snapshots \
   --weights src/models/yolo/yolo11l-v20-run1/weights/best.pt \
-  --roi configs/camera_rois.reviewed.json \
+  --roi configs/camera_rois.approved.json \
   --classes 0 1 2 3 \
   --output outputs/yolo-roi \
   --device 0 --batch 4 --limit 100 --preview-count 28
 ```
 
-Kiểm tra ảnh trong `outputs/yolo-roi/previews/`: đường xanh là ROI, khung và chấm
+Kiểm tra ảnh trong `outputs/yolo-roi/previews/`: đường xanh là ROI, khung
 vàng là các xe được tính; nhãn có tổng và số xe từng class. Preview lấy các ảnh đầu
 được xử lý, không bảo đảm đại diện đủ camera/ngày/đêm. Hãy chọn riêng các nhóm ảnh
 đại diện để kiểm chứng ROI và độ chính xác đếm.
@@ -225,7 +300,7 @@ python scripts/infer_yolo_roi.py \
     ericng17/hcm_traffic_snapshots4 \
     ericng17/hcm_traffic_snapshots5 \
   --weights /kaggle/input/YOUR-WEIGHTS/best.pt \
-  --roi configs/camera_rois.reviewed.json \
+  --roi configs/camera_rois.approved.json \
   --classes 0 1 2 3 \
   --output /kaggle/working/yolo-roi \
   --device 0 --batch 4 --limit 1000 --preview-count 28
@@ -263,6 +338,8 @@ repo: giữ `image_sha256` và nguồn để kiểm tra trước khi tạo chu�
 - `run.json`: hash weights/ROI, mapping class, cấu hình và phiên bản thư viện.
 - `roi.json`: bản sao cấu hình ROI dùng trong run.
 - `previews/`: ảnh gốc với các vùng ROI và chỉ các detection được tính.
+- `performance.json`: số ảnh mới thành công/lỗi, tốc độ trung bình và thời gian
+  chờ nguồn, decode, predict, ROI/ghi kết quả, commit và export của lần gọi hiện tại.
 
 Thay weights, ROI, class, threshold, kích thước inference, precision hoặc nguồn
 dữ liệu cần output mới. Batch, device, limit, workers và số preview có thể đổi
@@ -279,6 +356,39 @@ Với nhiều GPU, dùng cùng cấu hình nguồn và `--num-shards 2`, lần l
 `--shard-index 0 --device 0` và `--shard-index 1 --device 1`, mỗi process output
 riêng. ID nguồn được hash để phân shard; ghép CSV sau khi kiểm tra cấu hình và ID
 không trùng. Giữ số lượng và chỉ số shard khi resume.
+
+## Chẩn đoán tốc độ với hàng triệu ảnh
+
+6 giờ / 1.000 ảnh tương đương khoảng 21,6 giây/ảnh. Cần tách thời gian tải/đọc
+dữ liệu và inference trước khi đổi cấu hình model. `LIMIT = 0` xử lý toàn bộ;
+con số trên thanh download chưa chắc là số ảnh YOLO đã xử lý.
+
+Engine log thời gian liệt kê file repo và tải shard Parquet, gồm kích thước MiB.
+Sau batch đầu và khoảng mỗi 10 giây khi có batch hoàn tất, log hiển thị tốc độ,
+thời gian từng công đoạn và `model_device`. Các số đo cũng lưu trong
+`OUTPUT / 'performance.json'`:
+
+- `source_wait_seconds`: thời gian luồng inference chờ bản ghi tiếp theo, gồm
+  liệt kê file, tải, đọc Parquet và xét checkpoint. Không phải tổng thời gian của
+  mọi download worker đang chạy đồng thời.
+- `predict_seconds`: thời gian gọi YOLO, gồm preprocess/inference/postprocess của
+  Ultralytics; `model_device` là thiết bị thực tế sau predict.
+- `decode_seconds`, `postprocess_seconds`, `commit_seconds`, `export_seconds`:
+  giải mã ảnh, lọc ROI/ghi hàng, commit SQLite và xuất CSV.
+- `images_per_second`: tốc độ trung bình các ảnh mới đã commit trong lần gọi,
+  bao gồm thời gian chờ dữ liệu; không phải FPS riêng của detector.
+
+Nhánh ảnh rời dùng pool download xuyên suốt repo và hàng đợi đón trước có giới hạn,
+để tải ảnh tiếp theo trong lúc GPU chạy batch hiện tại. Notebook mặc định
+`WORKERS = 8`, `DOWNLOAD_BUFFER = 32`; CLI dùng `--workers 8 --download-buffer 32`.
+File tải tạm được xóa sau khi đọc; chỉ một số bytes ảnh nén được giữ trong hàng đợi.
+SQLite và xét checkpoint vẫn ở luồng chính. Parquet giữ một shard trên ổ tạm;
+tải shard lớn hoặc quét lại shard dang dở có thể gây chờ trước khi có batch mới.
+
+Có thể đổi workers, download-buffer, batch hoặc limit và dùng tiếp checkpoint.
+Giữ weights, ROI, imgsz, threshold, precision, nguồn và phiên bản thư viện để so
+sánh cùng quy trình đếm. Chạy thử một đợt nhỏ, ví dụ 100 ảnh mới, để đo trước khi
+tiếp tục toàn bộ. Chưa có benchmark trên GPU/đường truyền Colab thực tế của bạn.
 
 ## Kiểm tra logic
 

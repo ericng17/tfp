@@ -2,17 +2,22 @@
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.cache
 
 # Virtual environment
 .venv/
 env/
 venv/
 
-# Dữ liệu ảnh thô và mảng lớn (chỉ lưu trên máy hoặc Kaggle/Drive)
-data/raw/snapshots/
-data/processed/*.npz
-data/processed/*.npy
-data/detections/
+# Local datasets and downloaded assets (keep on Kaggle/Drive)
+/data/
+/datasets/
+/finetune_data/
+scripts/data/
+**/snapshots/
 
 # Checkpoint nặng (chỉ push lên Hugging Face hoặc Google Drive)
 *.pt
@@ -20,11 +25,15 @@ data/detections/
 *.ckpt
 *.safetensors
 *.onnx
+# This directory contains local YOLO training artifacts, not Python source.
+/src/models/yolo/
 
 # Dataset archives and large generated arrays
 *.zip
 *.tar
 *.tar.gz
+*.tar.bz2
+*.tar.xz
 *.tgz
 *.7z
 *.rar
@@ -33,16 +42,22 @@ data/detections/
 
 # Logs & temp results
 *.log
-results/stgnn_runs/
 wandb/
 runs/
-scripts/data/
-**/snapshots/
+results/
+/yolo26x_roi_approve/
 
-scripts/data/
-**/snapshots/
+# Generated report images and videos; keep report text and configuration
+/reports/**/*.jpg
+/reports/**/*.jpeg
+/reports/**/*.png
+/reports/**/*.webp
+/reports/**/*.gif
+/reports/**/*.mp4
+/reports/**/*.avi
+/reports/**/weights/
+
+# Local credentials
 .env
-# Local fine-tune export; publish separately to Hugging Face
-/finetune_data/
-/HCM Traffic Detection v2.v20i.yolov11.zip
-/src/models
+.env.*
+!.env.example

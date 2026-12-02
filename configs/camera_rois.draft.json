@@ -2,7 +2,7 @@
   "schema_version": 1,
   "created_on": "2026-11-15",
   "review_status": "draft",
-  "count_rule": "bottom_center_inside_or_on_boundary_of_polygon_union",
+  "count_rule": "bounding_box_positive_area_overlap_with_polygon_union",
   "coordinate_system": "normalized_xy: x/image_width, y/image_height; original image orientation",
   "camera_node_aggregation": "union_of_regions; each detection counted at most once",
   "direction_policy": "regions describe image geometry only; no legal travel direction inferred",

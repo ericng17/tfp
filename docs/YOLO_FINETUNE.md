@@ -37,6 +37,33 @@ Không dùng load_dataset để tải ZIP này; Colab dùng hf_hub_download rồ
 
 ## Colab
 
+### YOLOv8s trên T4
+
+Import `notebooks/colab_yolov8s_finetune.ipynb`, bật T4 GPU, thêm `ROBOFLOW_API_KEY`
+vào Colab Secrets và cấp quyền truy cập. Chạy lần lượt các cell, mount Drive.
+Notebook tải trực tiếp dataset có nhãn từ Roboflow:
+`giaothongdetectai/hcm-traffic-detection-v2`, version **20**, export `yolov8`.
+Không cần Hugging Face cho notebook YOLOv8s. Cấu hình nguồn được lưu theo run;
+runtime mới tải lại dataset về `/content` từ đúng version này.
+
+Mặc định pretrained `yolov8s.pt`, `imgsz=640`, batch 16, AMP, tối đa 100 epoch,
+patience 20. Ảnh export đã là 640×640 nên dùng 640 để tránh phóng to ảnh.
+Nếu thiếu VRAM, chọn batch 8 hoặc 4 và tên run mới. Ultralytics được ghim
+`8.3.253`; notebook không cài lại PyTorch/CUDA của Colab.
+
+Weights lưu tại
+`/content/drive/MyDrive/tfp/yolo-training/yolov8s-v20-640-run1/weights/`.
+`last.pt` ghi cuối mỗi epoch, `best.pt` theo fitness validation, thêm checkpoint
+riêng mỗi 10 epoch. Để tiếp tục sau khi Colab ngắt, giữ cấu hình và `RUN_NAME`,
+đặt `RESUME=True`, chạy lại các cell. Notebook kiểm tra cấu hình đã lưu trước
+khi resume. Không tiếp tục giữa epoch; chưa xong epoch đầu thì chưa có last.pt.
+
+Cuối notebook in `WEIGHTS_PATH` cho inference ROI; giữ mapping `[0,1,2,3]`,
+bắt đầu với `imgsz=640` và dùng tên output mới. Test mặc định tắt;
+chỉ bật `RUN_FINAL_TEST=True` sau khi chốt phương pháp.
+
+### YOLO11l
+
 Import notebooks/colab_yolo11_finetune.ipynb. Bật GPU, thêm HF_TOKEN vào Secrets,
 cho phép notebook truy cập, chạy lần lượt các cell. Token Colab chỉ cần read dataset.
 Mount Drive theo hướng dẫn, sửa REPO_ID nếu đổi tên repo upload.

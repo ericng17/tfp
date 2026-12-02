@@ -15,7 +15,9 @@ import shutil
 import sqlite3
 import tempfile
 import threading
-from collections import Counter
+import time
+import zipfile
+from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import datetime
@@ -26,8 +28,34 @@ from PIL import Image, ImageDraw
 
 LOG = logging.getLogger(__name__)
 EXTENSIONS = {'.jpg', '.jpeg', '.png'}
-COUNT_RULE = 'bottom_center_inside_or_on_boundary_of_polygon_union'
+COUNT_RULE = 'bounding_box_positive_area_overlap_with_polygon_union'
 EPS = 1e-9
+
+
+def validate_weights_file(path):
+    """Catch common download/transfer mistakes before attempting to unpickle weights."""
+    path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(f'Weights file missing on kernel host: {path}')
+    with path.open('rb') as f:
+        header = f.read(512)
+    if not header:
+        raise ValueError(f'Weights file is empty: {path}; transfer the original .pt again')
+    if header.startswith((b'version https://git-lfs.github.com/spec/v1',
+                          b'version https://hawser.github.com/spec/v1')):
+        raise ValueError(
+            f'{path} is a Git LFS pointer, not model weights. Download the actual LFS '
+            'object or copy the original .pt from the training output/laptop.')
+    if header.lstrip().lower().startswith((b'<!doctype html', b'<html')):
+        raise ValueError(f'{path} is an HTML page, not model weights; download the actual .pt')
+    if header.startswith(b'PK\x03\x04'):
+        try:
+            with zipfile.ZipFile(path) as archive:
+                if not any(name.rsplit('/',1)[-1] == 'data.pkl' for name in archive.namelist()):
+                    raise ValueError(f'{path} is a ZIP file without a PyTorch checkpoint data.pkl')
+        except zipfile.BadZipFile as exc:
+            raise ValueError(f'Weights ZIP is incomplete/corrupt: {path}; transfer it again') from exc
+    return path.stat().st_size
 
 
 def on_segment(p, a, b):
@@ -48,6 +76,49 @@ def inside_polygon(point, points):
             if x < a[0] + (y-a[1])*(b[0]-a[0])/(b[1]-a[1]):
                 inside = not inside
     return inside
+
+
+def box_overlaps_polygon(box, points):
+    """Return True for any positive-area box/polygon intersection.
+
+    Clip the (possibly concave) ROI to the convex box. Disconnected pieces
+    retain their signed area; boundary-only contact has zero area. There is
+    no minimum IoU, intersection fraction, or area threshold.
+    """
+    x1, y1, x2, y2 = box
+    if x2 <= x1 or y2 <= y1:
+        return False
+    if (x2 <= min(p[0] for p in points) or x1 >= max(p[0] for p in points)
+            or y2 <= min(p[1] for p in points) or y1 >= max(p[1] for p in points)):
+        return False
+    polygon = points
+    for axis, bound, lower in ((0, x1, True), (0, x2, False),
+                               (1, y1, True), (1, y2, False)):
+        if not polygon:
+            return False
+        clipped = []
+        previous = polygon[-1]
+        previous_inside = previous[axis] >= bound if lower else previous[axis] <= bound
+        for current in polygon:
+            current_inside = current[axis] >= bound if lower else current[axis] <= bound
+            if current_inside != previous_inside:
+                t = (bound - previous[axis]) / (current[axis] - previous[axis])
+                intersection = [0.0, 0.0]
+                intersection[axis] = bound
+                intersection[1-axis] = previous[1-axis] + t * (current[1-axis] - previous[1-axis])
+                clipped.append(intersection)
+            if current_inside:
+                clipped.append(current)
+            previous, previous_inside = current, current_inside
+        polygon = clipped
+    if len(polygon) < 3:
+        return False
+    # Translate before the shoelace sum to preserve very small overlaps.
+    ox, oy = polygon[0]
+    twice_area = math.fsum(
+        (a[0]-ox)*(b[1]-oy) - (b[0]-ox)*(a[1]-oy)
+        for a, b in zip(polygon, polygon[1:]+polygon[:1]))
+    return abs(twice_area) > 0.0
 
 
 def validate_polygon(points):
@@ -184,16 +255,69 @@ def parquet_records(local, repo, revision, source, args, db):
         db.commit()
 
 
+def raw_hf_records(args, db, repo, revision, files, download, limit=None):
+    """Overlap bounded downloads with inference; SQLite stays on the caller thread."""
+    def candidates():
+        for source in files:
+            camera, timestamp = identity({}, source, args)
+            item = record(repo, revision, source, 0, camera, timestamp, None)
+            if pending(db, item, args):
+                yield item
+
+    def fetch(item):
+        with tempfile.TemporaryDirectory(prefix='yolo-roi-raw-') as tmp:
+            local = download(repo, item['source'], repo_type='dataset',
+                             revision=revision, local_dir=tmp)
+            return Path(local).read_bytes()
+
+    items = candidates()
+    pool = ThreadPoolExecutor(max_workers=args.workers)
+    queue = deque()
+    submitted, exhausted = 0, False
+
+    def fill():
+        nonlocal submitted, exhausted
+        while not exhausted and len(queue) < args.download_buffer:
+            if limit is not None and submitted >= limit:
+                exhausted = True
+                break
+            try:
+                item = next(items)
+            except StopIteration:
+                exhausted = True
+                break
+            queue.append((item, pool.submit(fetch, item)))
+            submitted += 1
+
+    try:
+        fill()
+        while queue:
+            item, future = queue.popleft()
+            item['content'] = future.result()
+            # Schedule the next download before yielding to the GPU batch loop.
+            fill()
+            yield item
+    finally:
+        for _, future in queue:
+            future.cancel()
+        pool.shutdown(wait=True, cancel_futures=True)
+        items.close()
+
+
 def hf_records(args, db):
     from huggingface_hub import HfApi, hf_hub_download
     api = HfApi(token=os.environ.get('HF_TOKEN'))
+    emitted = 0
     for repo in args.hf_repos:
         key = 'revision:'+repo
         old = db.execute('SELECT value FROM metadata WHERE key=?', (key,)).fetchone()
         revision = old[0] if old else api.repo_info(repo, repo_type='dataset').sha
         db.execute('INSERT OR IGNORE INTO metadata VALUES (?,?)', (key, revision))
         db.commit()
+        started = time.perf_counter()
+        LOG.info('Listing files: %s @ %s', repo, revision)
         files = sorted(api.list_repo_files(repo, repo_type='dataset', revision=revision))
+        LOG.info('Listed %d files in %.1fs: %s',len(files),time.perf_counter()-started,repo)
         parquet = [p for p in files if p.endswith('.parquet')]
         raw = [p for p in files if Path(p).suffix.lower() in EXTENSIONS]
         use_parquet = args.format == 'parquet' or (args.format == 'auto' and bool(parquet))
@@ -207,26 +331,26 @@ def hf_records(args, db):
                         'SELECT 1 FROM metadata WHERE key=?',(complete_key,)).fetchone():
                     continue
                 with tempfile.TemporaryDirectory(prefix='yolo-roi-parquet-') as tmp:
+                    started = time.perf_counter()
+                    LOG.info('Downloading Parquet shard: %s / %s',repo,source)
                     local = hf_hub_download(repo, source, repo_type='dataset',
                                             revision=revision, local_dir=tmp)
-                    yield from parquet_records(local, repo, revision, source, args, db)
-        else:
-            for start in range(0, len(raw), args.batch):
-                chunk = []
-                for source in raw[start:start+args.batch]:
-                    camera, timestamp = identity({}, source, args)
-                    item = record(repo, revision, source, 0, camera, timestamp, None)
-                    if pending(db, item, args):
-                        chunk.append(item)
-                with tempfile.TemporaryDirectory(prefix='yolo-roi-raw-') as tmp:
-                    def download(item):
-                        local = hf_hub_download(repo, item['source'], repo_type='dataset',
-                                                revision=revision, local_dir=tmp)
-                        return Path(local).read_bytes()
-                    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-                        for item, content in zip(chunk, pool.map(download, chunk)):
-                            item['content'] = content
+                    LOG.info('Shard ready: %.1f MiB in %.1fs',Path(local).stat().st_size/2**20,
+                             time.perf_counter()-started)
+                    with closing(parquet_records(local, repo, revision, source, args, db)) as rows:
+                        for item in rows:
+                            emitted += 1
                             yield item
+                            if args.limit and emitted >= args.limit:
+                                return
+        else:
+            remaining = args.limit-emitted if args.limit else None
+            with closing(raw_hf_records(args,db,repo,revision,raw,hf_hub_download,remaining)) as rows:
+                for item in rows:
+                    emitted += 1
+                    yield item
+                    if args.limit and emitted >= args.limit:
+                        return
 
 
 def open_database(output, config):
@@ -377,8 +501,8 @@ def filter_boxes(result, camera, class_ids):
         if len(box) != 4 or not all(math.isfinite(v) for v in box):
             raise RuntimeError('Invalid detection coordinates')
         x1, y1, x2, y2 = box
-        point = ((x1+x2)/(2*width), y2/height)
-        if any(inside_polygon(point, r['points_normalized']) for r in camera['regions']):
+        normalized_box = (x1/width, y1/height, x2/width, y2/height)
+        if any(box_overlaps_polygon(normalized_box, r['points_normalized']) for r in camera['regions']):
             counts[class_id] += 1
             kept.append((box, class_id))
     return counts, kept
@@ -393,8 +517,6 @@ def save_preview(image, camera, kept, counts, names, target):
     for box, class_id in kept:
         draw.rectangle(box, outline='#ffca62', width=2)
         x1,y1,x2,y2 = box
-        x,y = (x1+x2)/2,y2
-        draw.ellipse((x-2,y-2,x+2,y+2), fill='#ffca62')
         draw.text((x1,y1), str(class_id), fill='#ffca62')
     label = f'ROI total: {sum(counts.values())} | '+', '.join(
         f'{k} {v}: {counts[k]}' for k,v in names.items())
@@ -404,6 +526,8 @@ def save_preview(image, camera, kept, counts, names, target):
 
 
 def process_batch(model, records, db, args, rois, names, device):
+    started = time.perf_counter()
+    metrics = Counter()
     images, good = [], []
     for item in records:
         camera = rois.get(item['camera_id'])
@@ -425,14 +549,20 @@ def process_batch(model, records, db, args, rois, names, device):
             good.append((item, digest))
         except (OSError, ValueError) as exc:
             save_count(db, item, None, 'error', error=f'{type(exc).__name__}: {exc}')
+    metrics['decode_seconds'] = time.perf_counter()-started
+    metrics['valid_images'] = len(images)
+    metrics['error_images'] = len(records)-len(images)
     if images:
+        started = time.perf_counter()
         results = list(model.predict(source=images, device=device, imgsz=args.imgsz,
             conf=args.conf, iou=args.iou, max_det=args.max_det, classes=list(names),
             half=args.half, stream=True, verbose=False, save=False))
+        metrics['predict_seconds'] = time.perf_counter()-started
         if len(results) != len(good):
             raise RuntimeError('YOLO result count differs from input count')
         preview_dir = args.output / 'previews'
         preview_dir.mkdir(exist_ok=True)
+        started = time.perf_counter()
         for image, result, (item,digest) in zip(images, results, good):
             if tuple(result.orig_shape) != (image.height,image.width):
                 raise RuntimeError('YOLO original shape differs from source image')
@@ -442,7 +572,28 @@ def process_batch(model, records, db, args, rois, names, device):
                 save_preview(image, rois[item['camera_id']], kept, counts, names,
                              preview_dir / f"{item['id']}.jpg")
                 args.previews_saved += 1
+        metrics['postprocess_seconds'] = time.perf_counter()-started
+    started = time.perf_counter()
     db.commit()
+    metrics['commit_seconds'] = time.perf_counter()-started
+    return metrics
+
+
+def report_performance(output, metrics, started, model):
+    elapsed = time.perf_counter()-started
+    completed = metrics['valid_images']+metrics['error_images']
+    values = dict(metrics, elapsed_seconds=elapsed,
+                  images_per_second=completed/max(elapsed,.001),
+                  model_device=str(getattr(model,'device','unknown')))
+    target = output / 'performance.json'
+    temporary = target.with_suffix('.json.tmp')
+    temporary.write_text(json.dumps(values,indent=2)+'\n')
+    temporary.replace(target)
+    LOG.info('Processed %d new images (%d ok, %d error), %.2f img/s | '
+             'source wait %.1fs | decode %.1fs | predict %.1fs | ROI/write %.1fs | commit %.1fs | device=%s',
+             completed,metrics['valid_images'],metrics['error_images'],values['images_per_second'],
+             metrics['source_wait_seconds'],metrics['decode_seconds'],metrics['predict_seconds'],
+             metrics['postprocess_seconds'],metrics['commit_seconds'],values['model_device'])
 
 
 def parser():
@@ -469,6 +620,8 @@ def parser():
     p.add_argument('--shard-index', type=int, default=0)
     p.add_argument('--format', choices=['auto','raw','parquet'], default='auto', help='HF format')
     p.add_argument('--workers', type=int, default=4, help='HF raw download workers')
+    p.add_argument('--download-buffer', type=int, default=32,
+                   help='Maximum raw download futures retained ahead of inference')
     p.add_argument('--image-column', default='image')
     p.add_argument('--path-column')
     p.add_argument('--camera-column')
@@ -477,14 +630,15 @@ def parser():
 
 
 def run(args):
-    if any(v < 1 for v in (args.batch,args.imgsz,args.max_det,args.workers,args.num_shards)):
-        raise ValueError('batch, imgsz, max-det, workers and num-shards must be positive')
+    if any(v < 1 for v in (args.batch,args.imgsz,args.max_det,args.workers,args.num_shards,args.download_buffer)):
+        raise ValueError('batch, imgsz, max-det, workers, num-shards and download-buffer must be positive')
     if (not 0 <= args.conf <= 1 or not 0 <= args.iou <= 1 or args.preview_count < 0
             or not 0 <= args.shard_index < args.num_shards
             or (args.limit is not None and args.limit < 1)):
         raise ValueError('Invalid threshold, preview count, shard index or limit')
     if not args.weights.is_file() or (args.source is not None and not args.source.is_dir()):
         raise ValueError('Local weights or source directory missing')
+    validate_weights_file(args.weights)
     if args.hf_repos and len(set(args.hf_repos)) != len(args.hf_repos):
         raise ValueError('Duplicate HF repos')
     ZoneInfo(args.timezone)
@@ -522,25 +676,39 @@ def run(args):
     args.previews_saved = sum(1 for _ in (args.output / 'previews').glob('*.jpg'))
     records = local_records(args,db) if args.source else hf_records(args,db)
     processed, batch = 0, []
+    metrics = Counter()
+    started = last_report = time.perf_counter()
     LOG.info('Vehicle classes: %s; ROI cameras: %d; device: %s', names,len(rois),device)
     try:
-        for item in records:
+        while True:
+            waiting = time.perf_counter()
+            try:
+                item = next(records)
+            except StopIteration:
+                metrics['source_wait_seconds'] += time.perf_counter()-waiting
+                break
+            metrics['source_wait_seconds'] += time.perf_counter()-waiting
             if item['camera_id'] not in rois:
                 raise ValueError(f"No approved ROI for camera {item['camera_id']}")
             batch.append(item)
             processed += 1
             if len(batch) == args.batch:
-                process_batch(model,batch,db,args,rois,names,device)
+                metrics.update(process_batch(model,batch,db,args,rois,names,device))
                 batch.clear()
-                LOG.info('Processed %d new/retried images', processed)
+                if processed == args.batch or time.perf_counter()-last_report >= 10:
+                    report_performance(args.output,metrics,started,model)
+                    last_report = time.perf_counter()
             if args.limit and processed >= args.limit:
                 break
         if batch:
-            process_batch(model,batch,db,args,rois,names,device)
+            metrics.update(process_batch(model,batch,db,args,rois,names,device))
     finally:
         records.close()
         db.rollback()
+        exporting = time.perf_counter()
         export_csv(db,args.output,names,roi_hash)
+        metrics['export_seconds'] = time.perf_counter()-exporting
+        report_performance(args.output,metrics,started,model)
         LOG.info('Saved %s: %s',args.output,db.execute(
             'SELECT status,count(*) FROM counts GROUP BY status').fetchall())
         db.close()
