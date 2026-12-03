@@ -26,6 +26,7 @@ Use crawler.log (rotated to ~25 MB); redirecting stdout to a file can grow witho
 Console logging is enabled only on a terminal unless --console-log is requested.
 Kill -9, process crashes or power loss can lose photos still held only in RAM.
 --check and --export-metadata do not contact cameras or Hugging Face.
+--diagnose-upload checks SDK, token, bucket access and HTTPS endpoints without uploading.
 
 The distributable generated from this source embeds the roster, coordinates,
 walking distances, graph weights, node order, verification and graph map.
@@ -46,6 +47,7 @@ import fcntl
 import getpass
 import hashlib
 import io
+from importlib import metadata
 import json
 import logging
 from logging.handlers import RotatingFileHandler
@@ -60,6 +62,7 @@ import sys
 import threading
 import time
 import uuid
+from urllib.parse import urlsplit
 import zipfile
 
 
@@ -6205,6 +6208,43 @@ def require_disk_space(directory, size, reserve):
         raise StorageFull("Free-disk reserve reached")
 
 
+def upload_error_detail(exc, token=None):
+    """Keep useful network causes while removing credentials and signed URLs."""
+    secrets = [token] + [os.getenv(name) for name in ("HF_TOKEN", "HF_READ_TOKEN", "HF_WRITE_TOKEN")]
+
+    def redact(message):
+        for secret in secrets:
+            if secret:
+                message = message.replace(secret, "[redacted]")
+        message = re.sub(r"hf_[A-Za-z0-9_]+", "[redacted]", message)
+
+        def host_only(match):
+            try:
+                url = urlsplit(match.group())
+                return f"{url.scheme}://{url.hostname or '[redacted]'}/[redacted]"
+            except ValueError:
+                return "[redacted URL]"
+
+        message = re.sub(r"https?://[^\s\"'<>]+", host_only, message)
+        message = re.sub(r"(?i)\b(Bearer|Basic)\s+[A-Za-z0-9+/=._-]+", r"\1 [redacted]", message)
+        message = re.sub(
+            r"(?i)([?&]?(?:token|signature|credential|password|cookie|x-amz-[\w-]+)\s*[=:]\s*)[^\s,;&\"']+",
+            r"\1[redacted]", message,
+        )
+        return " ".join(message.split())[:600]
+
+    details, seen = [], set()
+    current = exc
+    while current is not None and id(current) not in seen and len(details) < 4:
+        seen.add(id(current))
+        response = getattr(current, "response", None)
+        status = getattr(response, "status_code", None)
+        label = type(current).__name__ + (f" HTTP {status}" if isinstance(status, int) else "")
+        details.append(f"{label}: {redact(str(current))}")
+        current = current.__cause__ or current.__context__
+    return " <- ".join(details)
+
+
 class Queue:
     """Recovery spool used only for old pending files or failed orderly shutdown uploads."""
 
@@ -6452,7 +6492,7 @@ class MemoryBuffer:
                     self.items.extendleft(reversed(batch))
                     self.inflight = []
                     self.pressure = True  # Retry a failed partial batch even below the normal threshold.
-                    self.last_error = type(exc).__name__
+                    self.last_error = upload_error_detail(exc, self.token)
                     LOG.error("RAM batch upload failed (%s); %s images retained", self.last_error, self.count)
                     self.condition.notify_all()
                     if self.closing:
@@ -6614,6 +6654,70 @@ def configure_upload_environment(directory):
     os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
 
 
+def diagnose_upload(api, bucket, token):
+    """Read-only checks; never enumerate/download bucket contents or alter the spool."""
+    import requests
+
+    versions = {}
+    for package in ("huggingface_hub", "hf-xet", "requests", "certifi"):
+        try:
+            versions[package] = metadata.version(package)
+        except metadata.PackageNotFoundError:
+            versions[package] = "not installed"
+    report = {
+        "versions": versions,
+        "bucket": bucket,
+        "token_present": bool(token),
+        "environment_present": {name: bool(os.getenv(name)) for name in (
+            "HF_ENDPOINT", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+            "http_proxy", "https_proxy", "all_proxy", "no_proxy", "REQUESTS_CA_BUNDLE",
+            "SSL_CERT_FILE", "HF_HUB_OFFLINE", "HF_HUB_DISABLE_XET",
+        )},
+        "legacy_xet_upload": os.getenv("HF_XET_CLIENT_LEGACY_DIRECT_XORB_UPLOAD") == "1",
+        "upload_verified": False,
+        "note": "Read-only checks do not verify write permission or an actual Xet/S3 upload.",
+        "checks": {},
+    }
+    checks = report["checks"]
+    for name, action in (
+        ("token", lambda: api.whoami(token=token)),
+        ("bucket_read_access", lambda: api.bucket_info(bucket, token=token)),
+    ):
+        try:
+            result = action()
+            checks[name] = {"ok": True}
+            if name == "token":
+                role = result.get("auth", {}).get("accessToken", {}).get("role")
+                if role in ("read", "write", "fineGrained"):
+                    checks[name]["role"] = role
+                    if role == "read":
+                        checks[name]["ok"] = False
+                        checks[name]["error"] = "HF_TOKEN is read-only; uploads require bucket write permission"
+        except Exception as exc:
+            checks[name] = {"ok": False, "error": upload_error_detail(exc, token)}
+    # Any HTTP response (including 403/404 at /) proves that DNS/TLS/HTTPS worked.
+    # This probes transport reachability, not the authenticated Xet protocol.
+    targets = [api.endpoint.rstrip("/"), "https://cas-server.xethub.hf.co",
+               "https://cas-server.xethub-eu.hf.co", "https://s3.us-east-1.amazonaws.com",
+               "https://s3.eu-west-3.amazonaws.com"]
+    with requests.Session() as session:
+        for target in targets:
+            host = urlsplit(target).hostname or "invalid_endpoint"
+            try:
+                with session.head(target, timeout=(5, 10), allow_redirects=False) as response:
+                    checks[host] = {"https_reachable": True, "http_status": response.status_code}
+            except Exception as exc:
+                checks[host] = {"https_reachable": False, "error": upload_error_detail(exc, token)}
+    report["preflight_ok"] = (
+        all(checks[key]["ok"] for key in ("token", "bucket_read_access"))
+        and checks[urlsplit(api.endpoint).hostname or "invalid_endpoint"]["https_reachable"]
+        and any(checks[host]["https_reachable"] for host in (
+            "cas-server.xethub.hf.co", "cas-server.xethub-eu.hf.co"
+        ))
+    )
+    return report
+
+
 def write_health(queue, health):
     try:
         data = (json.dumps(health, indent=2) + "\n").encode()
@@ -6654,7 +6758,8 @@ def flush(queue, api, bucket, token, keep_uploaded, stop=STOP):
                 break
             except Exception as exc:
                 LOG.error(
-                    "Upload attempt %s/3 failed (%s); local files retained", attempt + 1, type(exc).__name__
+                    "Upload attempt %s/3 failed (%s); local files retained",
+                    attempt + 1, upload_error_detail(exc, token)
                 )
                 if attempt == 2 or stop.is_set():
                     return False, uploaded
@@ -6808,6 +6913,8 @@ def parse_args(argv=None):
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument("--setup", action="store_true", help="Save HF token with mode 600; no crawl/upload")
     actions.add_argument("--check", action="store_true", help="Inspect embedded roster and settings offline")
+    actions.add_argument("--diagnose-upload", action="store_true",
+                         help="Check HF token, bucket access and HTTPS endpoints; no upload or capture")
     actions.add_argument("--export-metadata", type=Path, help="Export embedded CSV, graph and map offline")
     args = parser.parse_args(argv)
     if (not math.isfinite(args.interval) or args.interval < 0 or args.upload_images < 1
@@ -6870,9 +6977,10 @@ def main(argv=None):
         export_assets(assets, args.export_metadata)
         print("Exported metadata to", args.export_metadata)
         return 0
-    args.data_dir.mkdir(parents=True, exist_ok=True)
-    require_disk_space(args.data_dir, 0, int(args.min_free_disk_mb * 1024**2))
     token_file = args.data_dir / "secrets/hf-token"
+    if not args.diagnose_upload:
+        args.data_dir.mkdir(parents=True, exist_ok=True)
+        require_disk_space(args.data_dir, 0, int(args.min_free_disk_mb * 1024**2))
     if args.setup:
         token = getpass.getpass("Hugging Face WRITE token (hidden): ").strip()
         if not token.startswith("hf_") or any(c.isspace() for c in token):
@@ -6905,6 +7013,10 @@ def main(argv=None):
     api = HfApi()
     if not hasattr(api, "batch_bucket_files"):
         raise SystemExit("huggingface_hub>=2.4 is required for Buckets")
+    if args.diagnose_upload:
+        report = diagnose_upload(api, args.bucket, token)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0 if report["preflight_ok"] else 1
     api = DiskGuardedApi(api, args.data_dir, int(args.min_free_disk_mb * 1024**2))
     lock = (args.data_dir / ".crawler.lock").open("a")
     try:
@@ -6929,7 +7041,8 @@ def main(argv=None):
                   max_images=args.max_spool_images,
                   min_free_bytes=int(args.min_free_disk_mb * 1024**2))
     queue.cleanup()
-    LOG.info("Recovered %s orphaned photos", queue.recover())
+    LOG.info("Recovered %s orphaned photos; %s total photos pending upload",
+             queue.recover(), queue.stats()[0])
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: STOP.set())
     LOG.info(

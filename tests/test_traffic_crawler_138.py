@@ -301,6 +301,93 @@ class CrawlerResourceTests(unittest.TestCase):
             self.assertEqual(os.environ["HF_XET_HIGH_PERFORMANCE"], "0")
             self.assertEqual(int(os.environ["HF_XET_SHARD_CACHE_SIZE_LIMIT"]), 64 * 1024**2)
 
+    def test_upload_errors_show_network_cause_without_credentials(self):
+        token = "hf_FakeSecretForTestingOnly"
+        cause = OSError("[Errno -3] Temporary failure in name resolution")
+        error = ConnectionError(
+            f"Failed https://user:proxysecret@cas-server.xethub.hf.co/private?X-Amz-Signature=signedsecret "
+            f"Authorization: Bearer {token} token=anothersecret"
+        )
+        error.__cause__ = cause
+        detail = crawler.upload_error_detail(error, token)
+        self.assertIn("ConnectionError", detail)
+        self.assertIn("cas-server.xethub.hf.co", detail)
+        self.assertIn("Temporary failure in name resolution", detail)
+        for secret in (token, "proxysecret", "signedsecret", "anothersecret", "/private"):
+            self.assertNotIn(secret, detail)
+
+    def test_upload_error_detail_has_bounded_length_and_handles_cause_cycle(self):
+        error = OSError("x" * 5000)
+        error.__cause__ = error
+        self.assertLess(len(crawler.upload_error_detail(error)), 700)
+
+    def test_recovery_log_includes_detail_and_retains_failed_photos(self):
+        queue = self.queue()
+        path = CAMERA + "/first.jpg"
+        queue.restore(path, b"photo")
+        api = Mock()
+        api.batch_bucket_files.side_effect = ConnectionError("certificate verify failed: hf_FakeSecret")
+        stop = threading.Event()
+        stop.set()
+        with self.assertLogs(crawler.LOG, level="ERROR") as output:
+            self.assertEqual(crawler.flush(queue, api, "test/bucket", "hf_FakeSecret", False, stop),
+                             (False, 0))
+        self.assertIn("certificate verify failed", " ".join(output.output))
+        self.assertNotIn("hf_FakeSecret", " ".join(output.output))
+        self.assertEqual(queue.stats(), (1, 5))
+        self.assertTrue((queue.pending_dir / path).exists())
+
+    def diagnostic_api(self, role="write"):
+        api = Mock(endpoint="https://huggingface.co")
+        api.whoami.return_value = {"name": "test", "auth": {"accessToken": {"role": role}}}
+        api.bucket_info.return_value = SimpleNamespace(id="test/bucket")
+        return api
+
+    def test_diagnostics_check_read_access_and_transport_without_uploads(self):
+        api = self.diagnostic_api()
+        response = Mock(status_code=403)
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        session = Mock()
+        session.head.return_value = response
+        session.__enter__ = Mock(return_value=session)
+        session.__exit__ = Mock(return_value=False)
+        with patch("requests.Session", return_value=session):
+            report = crawler.diagnose_upload(api, "test/bucket", "hf_FakeSecret")
+        self.assertTrue(report["preflight_ok"])
+        self.assertFalse(report["upload_verified"])
+        api.batch_bucket_files.assert_not_called()
+        session.post.assert_not_called()
+        self.assertEqual(session.head.call_count, 5)
+        self.assertNotIn("hf_FakeSecret", json.dumps(report))
+
+    def test_diagnostics_distinguish_read_token_and_blocked_xet(self):
+        api = self.diagnostic_api(role="read")
+        session = Mock()
+        session.__enter__ = Mock(return_value=session)
+        session.__exit__ = Mock(return_value=False)
+        session.head.side_effect = ConnectionError("DNS failed")
+        with patch("requests.Session", return_value=session):
+            report = crawler.diagnose_upload(api, "test/bucket", "hf_FakeSecret")
+        self.assertFalse(report["preflight_ok"])
+        self.assertIn("read-only", report["checks"]["token"]["error"])
+        self.assertFalse(report["checks"]["cas-server.xethub.hf.co"]["https_reachable"])
+        self.assertTrue(report["checks"]["bucket_read_access"]["ok"])
+
+    def test_diagnostics_redact_api_failures_but_continue_network_checks(self):
+        api = self.diagnostic_api()
+        api.whoami.side_effect = ConnectionError("failed with hf_FakeSecret")
+        api.bucket_info.side_effect = ConnectionError("bucket unavailable")
+        session = Mock()
+        session.__enter__ = Mock(return_value=session)
+        session.__exit__ = Mock(return_value=False)
+        session.head.side_effect = ConnectionError("network unreachable")
+        with patch("requests.Session", return_value=session):
+            report = crawler.diagnose_upload(api, "test/bucket", "hf_FakeSecret")
+        self.assertFalse(report["preflight_ok"])
+        self.assertNotIn("hf_FakeSecret", json.dumps(report))
+        self.assertEqual(session.head.call_count, 5)
+
 
 if __name__ == "__main__":
     unittest.main()
