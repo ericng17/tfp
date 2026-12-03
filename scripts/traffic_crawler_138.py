@@ -9,14 +9,21 @@ On a VPS (Python >=3.10):
   python3 -m venv .venv
   .venv/bin/pip install 'huggingface_hub>=2.4,<3' 'requests>=2.31,<3' 'Pillow>=11,<13' 'python-dotenv>=1,<2'
   .venv/bin/python traffic_crawler_138.py --setup
-  nohup .venv/bin/python traffic_crawler_138.py > crawler.out 2>&1 &
+  nohup .venv/bin/python traffic_crawler_138.py >/dev/null 2>&1 &
 
 Default: target 13 seconds between cycle starts, 12 download threads, existing HF Bucket
 ericng17/144node_hcm_traffic. This is a Bucket batch upload, not a Git commit.
 Each successful photo has its own Asia/Ho_Chi_Minh timestamp and unique suffix.
 New images stay in RAM. A background uploader sends batches of 1,000 new images,
 so uploads do not block capture. RAM is bounded; capture pauses if uploads fall behind.
-SIGINT/SIGTERM flush the remaining batch, saving failed uploads to disk for recovery.
+SIGINT/SIGTERM flush the remaining batch, saving failed uploads to a bounded recovery spool.
+The JPEG buffer defaults to 128 MiB; downloads and SDK/decoder overhead are additional.
+At most --workers downloads are retained, each at most 5 MB and 4 million pixels.
+Uploads are also split by bytes. Capture pauses under RAM or free-disk pressure.
+Recovery defaults to 512 MiB / 10,000 files and keeps 256 MiB of disk free.
+If recovery cannot fit on shutdown, unsaved frames are counted as dropped (exit 1).
+Use crawler.log (rotated to ~25 MB); redirecting stdout to a file can grow without bound.
+Console logging is enabled only on a terminal unless --console-log is requested.
 Kill -9, process crashes or power loss can lose photos still held only in RAM.
 --check and --export-metadata do not contact cameras or Hugging Face.
 
@@ -32,6 +39,7 @@ import argparse
 import base64
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 import csv
 from datetime import datetime, timedelta, timezone
 import fcntl
@@ -41,10 +49,12 @@ import io
 import json
 import logging
 from logging.handlers import RotatingFileHandler
+import math
 import os
 from pathlib import Path
 import re
 import signal
+import shutil
 import sqlite3
 import sys
 import threading
@@ -58,6 +68,10 @@ VN = timezone(timedelta(hours=7), "Asia/Ho_Chi_Minh")
 LOG = logging.getLogger("traffic138")
 STOP = threading.Event()
 HTTP = threading.local()
+MAX_IMAGE_BYTES = 5_000_000
+MAX_IMAGE_PIXELS = 4_000_000
+MAX_BATCH_BYTES = 16 * 1024**2
+DISK_WRITE_MARGIN = 1024**2
 ASSET_ZIP_B64 = """
 UEsDBBQAAAAIAAAAgl3ylbEj4wgAAOwQAAAOAAAAVlBTX1JFQURNRS50eHSVWG1y28gR/Y9TdLa21nYtCBKkZMuSV1VaWZYV68Mh
 ZbvySzUEBsSYAAY7MyDN/NjKIXKJXCNHyUnyegagvOtNVVKlksgB0B+vX79u6O35Dd3Pz968uTqn8/nZp+uLOf377/+gdHZE52c3
@@ -6129,6 +6143,20 @@ def embedded_assets():
             raise ValueError("Invalid embedded asset path")
         if hashlib.sha256(data).hexdigest() != manifest[name]["sha256"]:
             raise ValueError("Embedded asset hash mismatch: " + name)
+    # Keep exported operating instructions current without rebuilding immutable
+    # geographic assets. Verify the original archive before applying this overlay.
+    readme = files["VPS_README.txt"].decode()
+    readme = readme.replace(" > crawler.out 2>&1 &", " >/dev/null 2>&1 &")
+    readme = readme.replace("or 512 MiB of JPEG payload", "or 128 MiB of JPEG payload")
+    files["VPS_README.txt"] = (readme + "\nResource protection:\n"
+        "Downloads retain at most --workers results (5 MB / 4 million pixels per JPEG).\n"
+        "Upload batches are limited to 16 MiB even below --upload-images.\n"
+        "--max-spool-mb 512 and --max-spool-images 10000 bound recovery storage.\n"
+        "--min-free-disk-mb 256 reserves free disk; capture and uploads pause under pressure.\n"
+        "If shutdown recovery cannot fit, dropped_images is logged and exit status is 1.\n"
+        "The private HF Xet cache has a 64 MiB soft shard limit; staging needs extra space.\n"
+        "Logs rotate at ~25 MB. Redirected runs omit console logs unless --console-log is set.\n"
+    ).encode()
     return files
 
 
@@ -6168,16 +6196,41 @@ def export_assets(assets, directory):
             atomic_write(target, data)
 
 
+class StorageFull(OSError):
+    """A local quota or free-space reserve would be exceeded."""
+
+
+def require_disk_space(directory, size, reserve):
+    if shutil.disk_usage(directory).free < reserve + size + DISK_WRITE_MARGIN:
+        raise StorageFull("Free-disk reserve reached")
+
+
 class Queue:
     """Recovery spool used only for old pending files or failed orderly shutdown uploads."""
 
-    def __init__(self, directory, bucket):
+    def __init__(self, directory, bucket, max_bytes=512 * 1024**2,
+                 max_images=10_000, min_free_bytes=256 * 1024**2):
         self.directory = directory
+        self.max_bytes, self.max_images = max_bytes, max_images
+        self.min_free_bytes = min_free_bytes
         self.pending_dir = directory / "pending"
         self.pending_dir.mkdir(parents=True, exist_ok=True)
+        # Include orphaned photos and interrupted atomic writes in the quota.
+        self.disk_bytes = self.disk_images = 0
+        for root, _, files in os.walk(self.pending_dir):
+            for name in files:
+                self.disk_bytes += (Path(root) / name).stat().st_size
+                self.disk_images += 1
+        require_disk_space(self.directory, 0, self.min_free_bytes)
         self.db = sqlite3.connect(directory / "queue.sqlite3")
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
+        self.db.execute("PRAGMA cache_size=-2048")
+        self.db.execute("PRAGMA wal_autocheckpoint=256")
+        self.db.execute("PRAGMA journal_size_limit=1048576")
+        # Bound journal metadata as well as JPEGs (64 MiB with the usual 4 KiB pages).
+        page_size = self.db.execute("PRAGMA page_size").fetchone()[0]
+        self.db.execute(f"PRAGMA max_page_count={64 * 1024**2 // page_size}")
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS images(
@@ -6200,14 +6253,34 @@ class Queue:
                 continue
             if not re.fullmatch(r"[a-f0-9]{24}", photo.parent.name):
                 continue
-            content = photo.read_bytes()
+            # Recovery may contain files from old versions; never read one into RAM whole.
+            digest = hashlib.sha256()
+            with photo.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(65536), b""):
+                    digest.update(chunk)
+            require_disk_space(self.directory, 0, self.min_free_bytes)
             with self.db:
                 self.db.execute(
                     "INSERT OR IGNORE INTO images(path,camera_id,sha256,size) VALUES(?,?,?,?)",
-                    (relative, photo.parent.name, hashlib.sha256(content).hexdigest(), len(content)),
+                    (relative, photo.parent.name, digest.hexdigest(), photo.stat().st_size),
                 )
             recovered += 1
         return recovered
+
+    def _write_photo(self, relative, content):
+        target = self.pending_dir / relative
+        previous_size = target.stat().st_size if target.exists() else 0
+        new_file = not target.exists()
+        if len(content) > MAX_IMAGE_BYTES:
+            raise StorageFull("Recovery image exceeds per-image limit")
+        if (self.disk_bytes - previous_size + len(content) > self.max_bytes
+                or self.disk_images + new_file > self.max_images):
+            raise StorageFull("Recovery spool quota reached")
+        # The old copy and atomic temporary file coexist until the rename completes.
+        require_disk_space(self.directory, len(content), self.min_free_bytes)
+        atomic_write(target, content)
+        self.disk_bytes += len(content) - previous_size
+        self.disk_images += new_file
 
     def stage(self, camera_id, content, timestamp):
         digest = hashlib.sha256(content).hexdigest()
@@ -6218,7 +6291,7 @@ class Queue:
             return False
         filename = timestamp.astimezone(VN).strftime("%Y%m%d_%H%M%S_%f") + "_" + uuid.uuid4().hex[:8] + ".jpg"
         relative = camera_id + "/" + filename
-        atomic_write(self.pending_dir / relative, content)
+        self._write_photo(relative, content)
         with self.db:
             self.db.execute(
                 "INSERT INTO images(path,camera_id,sha256,size) VALUES(?,?,?,?)",
@@ -6231,7 +6304,7 @@ class Queue:
         """Preserve the original remote path after a possibly partial upload."""
         if not re.fullmatch(r"[a-f0-9]{24}/[A-Za-z0-9_]+\.jpg", relative):
             raise ValueError("Invalid recovery image path")
-        atomic_write(self.pending_dir / relative, content)
+        self._write_photo(relative, content)
         with self.db:
             self.db.execute(
                 "INSERT OR REPLACE INTO images(path,camera_id,sha256,size,uploaded) VALUES(?,?,?,?,0)",
@@ -6256,10 +6329,19 @@ class Queue:
 
     def cleanup(self):
         # Covers a crash after acknowledgement but before removing the local copy.
-        for (relative,) in self.db.execute("SELECT path FROM images WHERE uploaded=1").fetchall():
-            (self.pending_dir / relative).unlink(missing_ok=True)
-        with self.db:
-            self.db.execute("DELETE FROM images WHERE uploaded=1")
+        while rows := self.db.execute(
+            "SELECT path FROM images WHERE uploaded=1 LIMIT 256"
+        ).fetchall():
+            for (relative,) in rows:
+                photo = self.pending_dir / relative
+                if photo.exists():
+                    size = photo.stat().st_size
+                    photo.unlink()
+                    self.disk_bytes -= size
+                    self.disk_images -= 1
+            with self.db:
+                self.db.executemany("DELETE FROM images WHERE path=? AND uploaded=1", rows)
+        self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
     def cycle_number(self):
         row = self.db.execute("SELECT value FROM settings WHERE key='cycle'").fetchone()
@@ -6284,16 +6366,19 @@ class MemoryBuffer:
         token,
         batch_images=1000,
         max_images=3000,
-        max_bytes=512 * 1024**2,
+        max_bytes=128 * 1024**2,
         retry_seconds=15,
+        max_batch_bytes=MAX_BATCH_BYTES,
     ):
         self.api, self.bucket, self.token = api, bucket, token
         self.batch_images, self.max_images, self.max_bytes = batch_images, max_images, max_bytes
         self.retry_seconds = retry_seconds
+        self.max_batch_bytes = max_batch_bytes
         self.items = deque()
         self.inflight = []
         self.hashes = {}
         self.bytes = self.count = self.uploaded = 0
+        self.saved = self.dropped = 0
         self.last_error = None
         self.closing = False
         self.pressure = False
@@ -6306,7 +6391,7 @@ class MemoryBuffer:
         with self.condition:
             if self.hashes.get(camera_id) == digest:
                 return False
-            if len(content) > self.max_bytes:
+            if len(content) > min(self.max_bytes, self.max_batch_bytes, MAX_IMAGE_BYTES):
                 raise ValueError("Single photo exceeds RAM limit")
             if self.count >= self.max_images or self.bytes + len(content) > self.max_bytes:
                 self.pressure = True
@@ -6330,6 +6415,8 @@ class MemoryBuffer:
                 "inflight_images": len(self.inflight),
                 "uploaded_images": self.uploaded,
                 "last_upload_error": self.last_error,
+                "recovery_saved_images": self.saved,
+                "dropped_images": self.dropped,
             }
 
     def wait_for_space(self, timeout=0.25):
@@ -6340,12 +6427,20 @@ class MemoryBuffer:
         while True:
             with self.condition:
                 while (
-                    not self.items or (len(self.items) < self.batch_images and not self.pressure)
+                    not self.items or (len(self.items) < self.batch_images
+                                       and self.bytes < self.max_batch_bytes and not self.pressure)
                 ) and not self.closing:
                     self.condition.wait()
                 if not self.items:
                     return
-                batch = [self.items.popleft() for _ in range(min(len(self.items), self.batch_images))]
+                batch = []
+                batch_bytes = 0
+                while self.items and len(batch) < self.batch_images:
+                    size = len(self.items[0][1])
+                    if batch_bytes + size > self.max_batch_bytes:
+                        break
+                    batch.append(self.items.popleft())
+                    batch_bytes += size
                 self.inflight = batch
                 self.pressure = False
             try:
@@ -6387,15 +6482,23 @@ class MemoryBuffer:
             self.condition.notify_all()
         self.thread.join()
         # Only an orderly shutdown with an unsuccessful upload writes RAM photos to disk.
-        saved = 0
-        for path, body in self.items:
-            recovery.restore(path, body)
-            saved += 1
-        self.items.clear()
+        while self.items:
+            path, body = self.items.popleft()
+            try:
+                recovery.restore(path, body)
+                self.saved += 1
+            except (OSError, sqlite3.Error):
+                # No further disk writes after a quota/ENOSPC/journal failure.
+                self.dropped += 1 + len(self.items)
+                self.items.clear()
+                break
+            finally:
+                del body
         self.count = self.bytes = 0
-        if saved:
-            LOG.error("Saved %s unuploaded RAM photos to recovery disk spool", saved)
-        return saved == 0
+        if self.saved or self.dropped:
+            LOG.error("Shutdown recovery: %s photos saved; %s dropped (storage unavailable)",
+                      self.saved, self.dropped)
+        return self.saved == 0 and self.dropped == 0
 
 
 def validate_jpeg(content):
@@ -6405,14 +6508,15 @@ def validate_jpeg(content):
         return False
     try:
         with Image.open(io.BytesIO(content)) as image:
+            # Inspect dimensions BEFORE decoding pixels (small compressed JPEGs can be huge).
+            if (image.format != "JPEG" or image.width < 160 or image.height < 90
+                    or image.width > 4096 or image.height > 4096
+                    or image.width * image.height > MAX_IMAGE_PIXELS):
+                return False
+            image.draft("RGB", (64, 64))
             image.load()
-            return (
-                image.format == "JPEG"
-                and image.width >= 160
-                and image.height >= 90
-                and max(ImageStat.Stat(image.convert("RGB").resize((64, 64))).stddev) >= 2
-            )
-    except (OSError, ValueError):
+            return max(ImageStat.Stat(image.convert("RGB").resize((64, 64))).stddev) >= 2
+    except (OSError, ValueError, Image.DecompressionBombError):
         return False
 
 
@@ -6431,16 +6535,24 @@ def fetch(camera, stop=STOP):
         )
     url = "https://giaothong.hochiminhcity.gov.vn/render/ImageHandler.ashx"
     try:
+        deadline = time.monotonic() + 30
         with HTTP.session.get(
             url, params={"id": camera["id"], "t": time.time_ns() // 1_000_000}, timeout=(5, 12), stream=True
         ) as response:
             response.raise_for_status()
+            if int(response.headers.get("Content-Length", "0")) > MAX_IMAGE_BYTES:
+                return camera, None, None, "response_too_large"
             content = bytearray()
             for chunk in response.iter_content(65536):
-                content.extend(chunk)
-                if len(content) > 5_000_000:
+                if stop.is_set():
+                    return camera, None, None, "cancelled"
+                if time.monotonic() > deadline:
+                    return camera, None, None, "response_deadline"
+                if len(content) + len(chunk) > MAX_IMAGE_BYTES:
                     return camera, None, None, "response_too_large"
+                content.extend(chunk)
         body = bytes(content)
+        del content
         if not validate_jpeg(body):
             return camera, None, None, "invalid_jpeg_or_placeholder"
         return camera, body, datetime.now(timezone.utc), "ok"
@@ -6449,23 +6561,96 @@ def fetch(camera, stop=STOP):
         return camera, None, None, type(exc).__name__
 
 
+def bounded_fetch(cameras, workers, fetcher, stop):
+    """Submit a replacement only after the consumer has handled a result.
+
+    Unlike eager Executor.map, this retains at most `workers`
+    futures/results even when the RAM uploader is blocked for a long time.
+    """
+    source = iter(cameras)
+    pending = deque()
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        try:
+            for _ in range(workers):
+                camera = next(source, None)
+                if camera is None or stop.is_set():
+                    break
+                pending.append(pool.submit(fetcher, camera, stop))
+            while pending and not stop.is_set():
+                future = pending.popleft()
+                result = future.result()
+                del future
+                yield result
+                del result
+                camera = next(source, None)
+                if camera is not None and not stop.is_set():
+                    pending.append(pool.submit(fetcher, camera, stop))
+        finally:
+            for future in pending:
+                future.cancel()
+            pending.clear()
+
+
+class DiskGuardedApi:
+    """Reserve room for SDK staging before each bounded upload."""
+
+    def __init__(self, api, directory, min_free_bytes):
+        self.api, self.directory, self.min_free_bytes = api, directory, min_free_bytes
+
+    def batch_bucket_files(self, bucket, *, add, token):
+        size = sum(len(body) if isinstance(body, bytes) else Path(body).stat().st_size
+                   for body, _ in add)
+        require_disk_space(self.directory, 2 * size + 64 * 1024**2, self.min_free_bytes)
+        return self.api.batch_bucket_files(bucket, add=add, token=token)
+
+
+def configure_upload_environment(directory):
+    # Set BEFORE importing huggingface_hub/hf_xet. Keep this crawler's staging
+    # on the filesystem whose free space we monitor, away from shared caches.
+    # The SDK's shard limit is soft; the per-upload free-space check is also needed.
+    os.environ["HF_XET_CACHE"] = str(directory / "hf_xet")
+    os.environ["HF_XET_SHARD_CACHE_SIZE_LIMIT"] = str(64 * 1024**2)
+    os.environ["HF_XET_HIGH_PERFORMANCE"] = "0"
+    os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
+
+
+def write_health(queue, health):
+    try:
+        data = (json.dumps(health, indent=2) + "\n").encode()
+        require_disk_space(queue.directory, len(data), queue.min_free_bytes)
+        atomic_write(queue.directory / "health.json", data)
+        return True
+    except OSError:
+        LOG.error("Health file not updated: disk reserve reached or write failed")
+        return False
+
+
 def flush(queue, api, bucket, token, keep_uploaded, stop=STOP):
     uploaded = 0
-    while rows := queue.pending():
+    while rows := queue.pending(limit=100):
         operations = []
+        batch_rows = []
+        batch_bytes = 0
         for relative, size in rows:
+            if size > MAX_IMAGE_BYTES:
+                LOG.error("Recovery image exceeds size limit: %s; leaving journal untouched", relative)
+                return False, uploaded
+            if batch_rows and batch_bytes + size > MAX_BATCH_BYTES:
+                break
             local = queue.pending_dir / relative
             if not local.exists() or local.stat().st_size != size:
                 LOG.error("Pending image missing or changed: %s; leaving journal untouched", relative)
                 return False, uploaded
             operations.append((local, relative))
+            batch_rows.append((relative, size))
+            batch_bytes += size
         for attempt in range(3):
             try:
                 # A partial remote batch is safely retried with the SAME destination paths.
                 api.batch_bucket_files(bucket, add=operations, token=token)
-                queue.acknowledge(rows, keep_uploaded)
-                uploaded += len(rows)
-                LOG.info("Uploaded %s images to bucket %s", len(rows), bucket)
+                queue.acknowledge(batch_rows, keep_uploaded)
+                uploaded += len(batch_rows)
+                LOG.info("Uploaded %s images to bucket %s", len(batch_rows), bucket)
                 break
             except Exception as exc:
                 LOG.error(
@@ -6498,14 +6683,21 @@ def run_cycles(queue, cameras, args, api, token, stop=STOP, fetcher=fetch):
     start_cycle = queue.cycle_number()
     completed = 0
     healthy_upload = True
+    healthy_storage = True
     try:
         while not stop.is_set() and (args.iterations == 0 or completed < args.iterations):
+            try:
+                require_disk_space(queue.directory, 0, queue.min_free_bytes)
+            except StorageFull:
+                LOG.warning("Disk reserve reached; capture paused")
+                stop.wait(5)
+                continue
             began = time.monotonic()
             cycle = start_cycle + completed + 1
             staged = unchanged = failed = 0
             failures = {}
-            with ThreadPoolExecutor(max_workers=args.workers) as pool:
-                for camera, body, captured_at, reason in pool.map(lambda c: fetcher(c, stop), cameras):
+            with closing(bounded_fetch(cameras, args.workers, fetcher, stop)) as results:
+                for camera, body, captured_at, reason in results:
                     if body is None:
                         if reason != "cancelled":
                             failed += 1
@@ -6521,12 +6713,12 @@ def run_cycles(queue, cameras, args, api, token, stop=STOP, fetcher=fetch):
                         except BufferFull:
                             if stop.is_set():
                                 # This frame was received but never attempted remotely; spool it safely.
-                                queue.stage(camera["id"], body, captured_at)
+                                try:
+                                    queue.stage(camera["id"], body, captured_at)
+                                except (OSError, sqlite3.Error):
+                                    buffer.dropped += 1
+                                    LOG.error("Shutdown frame dropped: recovery storage unavailable")
                                 break
-                            LOG.warning(
-                                "RAM cap reached (%s photos); waiting for upload",
-                                buffer.stats()["pending_images"],
-                            )
                             buffer.wait_for_space(1)
             completed += 1
             queue.complete_cycle(cycle)
@@ -6557,7 +6749,9 @@ def run_cycles(queue, cameras, args, api, token, stop=STOP, fetcher=fetch):
                 "failures": failures,
                 **stats,
             }
-            atomic_write(queue.directory / "health.json", (json.dumps(health, indent=2) + "\n").encode())
+            if not write_health(queue, health):
+                healthy_storage = False
+                stop.set()
             if elapsed > args.interval and args.interval:
                 LOG.warning(
                     "Cycle took %.1fs, above the %.1fs target; no overlapping cycle started",
@@ -6571,14 +6765,17 @@ def run_cycles(queue, cameras, args, api, token, stop=STOP, fetcher=fetch):
         healthy_upload = buffer.close(queue)
         status = {
             "updated_at_utc": datetime.now(timezone.utc).isoformat(),
-            "state": "stopped" if healthy_upload and queue.stats()[0] == 0 else "disk_recovery_pending",
+            "state": ("data_dropped" if buffer.dropped else
+                      "storage_unavailable" if not healthy_storage else
+                      "stopped" if healthy_upload and queue.stats()[0] == 0 else "disk_recovery_pending"),
             "buffer_mode": "ram",
             "disk_recovery_images": queue.stats()[0],
             **buffer.stats(),
         }
-        atomic_write(queue.directory / "health.json", (json.dumps(status, indent=2) + "\n").encode())
+        if not write_health(queue, status):
+            healthy_storage = False
         LOG.info("Stopped | %s photos remain in disk recovery spool", queue.stats()[0])
-    return 0 if healthy_upload and queue.stats()[0] == 0 else 1
+    return 0 if healthy_upload and healthy_storage and queue.stats()[0] == 0 else 1
 
 
 def parse_args(argv=None):
@@ -6599,16 +6796,30 @@ def parse_args(argv=None):
     parser.add_argument("--workers", type=int, default=12)
     parser.add_argument("--iterations", type=int, default=0, help="0 = run continuously")
     parser.add_argument("--max-buffer-images", type=int, default=3000)
-    parser.add_argument("--max-ram-mb", type=float, default=512)
+    parser.add_argument("--max-ram-mb", type=float, default=128,
+                        help="Compressed JPEG buffer MiB; excludes bounded downloads and SDK overhead")
+    parser.add_argument("--max-spool-mb", type=float, default=512,
+                        help="Maximum recovery JPEG storage in MiB")
+    parser.add_argument("--max-spool-images", type=int, default=10_000)
+    parser.add_argument("--min-free-disk-mb", type=float, default=256,
+                        help="Free-space reserve; pause capture/uploads before consuming it")
+    parser.add_argument("--console-log", action="store_true",
+                        help="Force console logs when redirected; arrange external rotation if saved")
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument("--setup", action="store_true", help="Save HF token with mode 600; no crawl/upload")
     actions.add_argument("--check", action="store_true", help="Inspect embedded roster and settings offline")
     actions.add_argument("--export-metadata", type=Path, help="Export embedded CSV, graph and map offline")
     args = parser.parse_args(argv)
-    if args.interval < 0 or args.upload_images < 1 or not 1 <= args.workers <= 16 or args.iterations < 0:
+    if (not math.isfinite(args.interval) or args.interval < 0 or args.upload_images < 1
+            or not 1 <= args.workers <= 16 or args.iterations < 0):
         parser.error("Require interval>=0, upload-images>=1, workers 1–16, iterations>=0")
-    if args.max_buffer_images < args.upload_images or args.max_ram_mb < 5:
+    if (not math.isfinite(args.max_ram_mb) or args.max_buffer_images < args.upload_images
+            or args.max_ram_mb < 5):
         parser.error("Require max-buffer-images>=upload-images and max-ram-mb>=5")
+    if (not math.isfinite(args.max_spool_mb) or args.max_spool_mb < 5
+            or args.max_spool_images < 1 or not math.isfinite(args.min_free_disk_mb)
+            or args.min_free_disk_mb < 32):
+        parser.error("Require max-spool-mb>=5, max-spool-images>=1, min-free-disk-mb>=32")
     args.data_dir = args.data_dir.expanduser().resolve()
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.bucket):
         parser.error("Bucket must be namespace/name")
@@ -6638,6 +6849,12 @@ def main(argv=None):
                     "upload_images": args.upload_images,
                     "max_buffer_images": args.max_buffer_images,
                     "max_ram_mb": args.max_ram_mb,
+                    "max_upload_batch_bytes": MAX_BATCH_BYTES,
+                    "max_spool_mb": args.max_spool_mb,
+                    "max_spool_images": args.max_spool_images,
+                    "min_free_disk_mb": args.min_free_disk_mb,
+                    "max_image_bytes": MAX_IMAGE_BYTES,
+                    "max_image_pixels": MAX_IMAGE_PIXELS,
                     "workers": args.workers,
                     "data_dir": str(args.data_dir),
                     "embedded_files": sorted(assets),
@@ -6654,6 +6871,7 @@ def main(argv=None):
         print("Exported metadata to", args.export_metadata)
         return 0
     args.data_dir.mkdir(parents=True, exist_ok=True)
+    require_disk_space(args.data_dir, 0, int(args.min_free_disk_mb * 1024**2))
     token_file = args.data_dir / "secrets/hf-token"
     if args.setup:
         token = getpass.getpass("Hugging Face WRITE token (hidden): ").strip()
@@ -6666,6 +6884,7 @@ def main(argv=None):
             "Token saved with mode 600. Ready: 138 cameras, target 13s/cycle, upload 1000 photos from RAM. No network requests made."
         )
         return 0
+    configure_upload_environment(args.data_dir)
     try:
         from huggingface_hub import HfApi, get_token
         import PIL
@@ -6686,27 +6905,31 @@ def main(argv=None):
     api = HfApi()
     if not hasattr(api, "batch_bucket_files"):
         raise SystemExit("huggingface_hub>=2.4 is required for Buckets")
+    api = DiskGuardedApi(api, args.data_dir, int(args.min_free_disk_mb * 1024**2))
     lock = (args.data_dir / ".crawler.lock").open("a")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         raise SystemExit("Another crawler already uses this data directory")
+    handlers = [RotatingFileHandler(
+        args.data_dir / "crawler.log", maxBytes=5_000_000, backupCount=4, encoding="utf-8"
+    )]
+    if args.console_log or sys.stderr.isatty():
+        handlers.append(logging.StreamHandler())
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
-        handlers=[
-            logging.StreamHandler(),
-            RotatingFileHandler(
-                args.data_dir / "crawler.log", maxBytes=5_000_000, backupCount=4, encoding="utf-8"
-            ),
-        ],
+        handlers=handlers,
     )
     if env_path:
         LOG.info("Loaded configuration from %s; exported environment variables retain precedence", env_path)
     export_assets(assets, args.data_dir / "metadata")
-    queue = Queue(args.data_dir, args.bucket)
-    LOG.info("Recovered %s orphaned photos", queue.recover())
+    queue = Queue(args.data_dir, args.bucket,
+                  max_bytes=int(args.max_spool_mb * 1024**2),
+                  max_images=args.max_spool_images,
+                  min_free_bytes=int(args.min_free_disk_mb * 1024**2))
     queue.cleanup()
+    LOG.info("Recovered %s orphaned photos", queue.recover())
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: STOP.set())
     LOG.info(
